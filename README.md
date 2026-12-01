@@ -35,6 +35,8 @@ Copy the `droid.ini` file to an SD card and load it into your Droid Master modul
 
 ## User Manual
 
+**Interactive control map:** open [`docs/index.html`](docs/index.html) in a browser (or the GitHub Pages site, once enabled) to see what every button, pot and jack does on each page.
+
 ### 1. Connections
 
 **Inputs:**

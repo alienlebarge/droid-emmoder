@@ -117,6 +117,8 @@ This ensures consistency and accessibility for the international Droid community
 
 This ensures users always have accurate documentation that matches the actual hardware behavior.
 
+The interactive control map `docs/index.html` must also stay in sync: control labels and descriptions live in the `MODULES` data object at the top of its `<script>`. It is a single self-contained file (no external dependencies) meant for GitHub Pages (`main` branch, `/docs` folder).
+
 ### Useful Resources for Development
 - **Circuit Reference**: Check `doc/manual/droid-patch-snippets-blue-6.txt` for exact syntax and parameters of any circuit
 - **Example Patches**: Browse `doc/patches/` for similar implementations (especially `motoquencer_*.ini` files)

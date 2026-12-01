@@ -54,6 +54,7 @@ The `droid.ini` file is organized into functional sections:
 - **B4 (P2B8)**: Track selection and mute functionality
 - **B5 (P2B8)**: Page switching and motoquencer controls
 - **P5 (M4)**: Motoquencer step count control
+- **Page buttons**: `B5.1` = Page 1 (drums), `B5.2` = Page 2 (CV). `B5.7`/`B5.8` = motoquencer pattern/parameter pages. README currently says otherwise; trust `droid.ini`
 
 ## File Editing Guidelines
 
@@ -73,12 +74,14 @@ The `droid.ini` file is organized into functional sections:
   - `patches/`: Example configurations including motoquencer variations and sequencer templates
   - `graphics/circuits/`: Visual icons for all available circuits
   - `utilities/editors/`: Syntax highlighting and snippets for various code editors
+- **Cloud sessions**: `doc/` is gitignored and absent in cloud/fresh clones. Do not assume it exists; ask the user for the relevant snippet or fetch the blue-6 manual online, and flag unverified circuit parameters
 
 ### Common Patterns
 - **Signal Routing**: Use `[copy]` circuits for signal distribution
 - **Logic Operations**: Use `[logic]` circuits for AND/OR operations
 - **Button Groups**: Use `[buttongroup]` for exclusive button selection
-- **Mute Logic**: Combine track selection with mute button using `[logic]` AND gates
+- **Per-track routing**: `select`/`selectat` already routes shared buttons (e.g. `mutebutton`) to the selected algoquencer only; no `[logic]` AND needed
+- **Input Normalization**: An unpatched input `I1` reads `N1`. Write the internal clock to `N1` and read `I1`; never detect cable presence with `[compare]` on a pulse signal
 
 ## Development Workflow
 

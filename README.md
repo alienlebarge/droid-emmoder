@@ -39,7 +39,7 @@ Copy the `droid.ini` file to an SD card and load it into your Droid Master modul
 ### 2. Drum Sequencer (Page 1)
 
 **Activation:**
-- Press **B5.7** to select the drum page
+- Press **B5.1** to select the drum page
 
 **Track selection:**
 - **B4.1**: Kick
@@ -61,24 +61,25 @@ The corresponding LED lights up to indicate the selected track.
 - **Variation** (randomness): P1.4 (Kick), P1.6 (Snare), P1.8 (HiHat), P1.10 (Clap)
 
 **Mute system:**
-- **Individual mute**: Select track + press **B4.2**
-- **Global mute**: **B4.4** (cuts all tracks instantly)
+- **Individual mute**: Hold the track button (B4.1/3/5/7) and press **B4.2**. Each press toggles mute on/off for that track
+- **Global mute**: **B4.4** toggles mute of all drums (LED lit while muted). Individual mute states are kept when global mute is released
 
 ### 3. CV Sequencer (Page 2)
 
 **Activation:**
-- Press **B5.8** to select the CV page
+- Press **B5.2** to select the CV page
 
 **Step configuration:**
-- **P5.1**: Number of active steps (1-8 steps)
+- **P5.1** (pot of controller 5): Number of active steps (1-8 steps)
 
 **CV programming:**
-- Use faders **P5.2-P5.4** on the M4 module to set CV values
-- Quantized output on **O2** (0.2V range, 2-semitone quantization)
+- Use the 4 motor faders of the M4 module to set step values
+- Use the M4 touch buttons to toggle each step's gate
+- Output on **O2** (CV, 2V range, quantized to a scale) and **O6** (gate)
 
-**Page navigation:**
-- **B5.7/B5.8**: Toggle between pattern and parameter pages
-- **B5.5/B5.6**: Toggle between CV and gate modes
+**Fader pages and modes:**
+- **B5.7/B5.8**: Faders edit steps 1-4 / steps 5-8
+- **B5.5/B5.6**: Faders edit pitch / CV randomization
 
 ### 4. Clock Control
 
@@ -87,8 +88,8 @@ The corresponding LED lights up to indicate the selected track.
 - **L4.6**: LED blinks with the tempo
 
 **External clock:**
-- Connect your clock to **I1** (automatic detection)
-- System automatically switches to external clock when present
+- Connect your clock to **I1**
+- When a cable is patched into I1, it replaces the internal clock (input normalization)
 - Clock is redistributed on **O1**
 
 **Reset:**
@@ -108,25 +109,27 @@ The corresponding LED lights up to indicate the selected track.
 - B4.1: Kick selection
 - B4.2: Mute selected track
 - B4.3: Snare selection
-- B4.4: Global mute
+- B4.4: Global mute (toggle)
 - B4.5: HiHat selection
 - B4.7: Clap selection
 
 **Controller 5 (P2B8 - Navigation):**
-- B5.7: Page 1 (Drums)
-- B5.8: Page 2 (CV)
-- B5.5/5.6: Motoquencer modes
+- P5.1: Motoquencer step count
+- B5.1: Page 1 (Drums)
+- B5.2: Page 2 (CV)
+- B5.5/5.6: Fader mode (pitch / CV randomization)
+- B5.7/5.8: Fader page (steps 1-4 / 5-8)
 
 ### 6. Usage Tips
 
 **Recommended workflow:**
-1. Start on the drum page (B5.7)
+1. Start on the drum page (B5.1)
 2. Select a track (B4.1/3/5/7)
 3. Program the pattern with step buttons
 4. Adjust activity/variation with corresponding potentiometers
 5. Repeat for other tracks
 6. Use mute for live variations
-7. Switch to CV page (B5.8) to add melodies
+7. Switch to CV page (B5.2) to add melodies
 
 **Live performance:**
 - Global mute (B4.4) allows instant drops

@@ -67,8 +67,14 @@
   }
   .wrap { max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; }
   h1 { font-size: 1.8rem; margin: 0 0 4px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.2rem; margin: 40px 0 12px; }
+  h2 { font-size: 1.2rem; margin: 56px 0 16px; }
   .lede { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
+
+  /* Browser surfaces */
+  html { scrollbar-color: var(--card-edge) var(--bg); }
+  ::selection { background: color-mix(in srgb, var(--focus) 30%, transparent); }
+  a { text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
   /* ---------- Toolbar: page switch + legend ---------- */
   .toolbar {
@@ -89,13 +95,21 @@
     border: 1px solid var(--card-edge); background: var(--card); color: var(--text);
     border-radius: 999px; padding: 3px 10px;
   }
-  .legend button[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
+  .legend button:hover, .pages button:hover { border-color: var(--muted); }
+  .legend button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+  @media (max-width: 700px) {
+    .toolbar { gap: 10px; }
+    .legend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+    .legend li { flex: none; }
+  }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cat); flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
 
   /* ---------- Layout: rack + detail panel ---------- */
   .layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; margin-top: 20px; align-items: start; }
   @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
 
+  .group-title { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+  .rack + .group-title { margin-top: 28px; }
   .rack { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 
   /* A module front panel */
@@ -120,9 +134,12 @@
     font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     padding: 4px 2px; border-radius: 6px; width: 76px;
+    transition: background-color 120ms ease-out, opacity 160ms ease-out;
   }
   .ctl:hover { background: rgba(255, 255, 255, 0.06); }
   .ctl:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .ctl:active .shape { transform: scale(0.94); }
+  .ctl .shape { transition: transform 80ms ease-out; }
   .ctl[aria-current="true"] { background: rgba(255, 255, 255, 0.12); }
   .ctl .shape { flex: none; border: 3px solid var(--cat); }
   .ctl.pot .shape { width: 34px; height: 34px; border-radius: 50%; background: #3a3b40; position: relative; }
@@ -134,28 +151,50 @@
   .ctl .id { font-size: 0.68rem; color: var(--panel-muted); font-variant-numeric: tabular-nums; }
   .ctl .label { font-size: 0.72rem; font-weight: 600; line-height: 1.15; text-align: center; min-height: 2.3em; }
   .ctl.off .label { color: var(--panel-muted); font-weight: 400; }
-  .rack.filtering .ctl:not(.match) { opacity: 0.22; }
+  .racks.filtering .ctl:not(.match) { opacity: 0.22; }
 
-  .sub { font-size: 0.65rem; color: var(--panel-muted); text-align: center; margin-top: -2px; }
 
   /* ---------- Detail panel ---------- */
   .detail {
     position: sticky; top: calc(var(--toolbar-h, 64px) + 16px);
     background: var(--card); border: 1px solid var(--card-edge); border-radius: 12px; padding: 18px;
   }
-  .detail .kicker { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
-  .detail h4 { font-size: 1.25rem; margin: 6px 0 2px; }
-  .detail .how { display: inline-block; margin: 6px 0 10px; font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--cat) 30%, transparent); }
-  .detail p { margin: 0 0 10px; }
-  .detail .tip { font-size: 0.9rem; color: var(--muted); border-left: 3px solid var(--cat); padding-left: 10px; }
-  .detail .empty { color: var(--muted); }
+  .detail h3 { font-size: 1.3rem; line-height: 1.25; margin: 0 0 10px; padding-right: 32px; }
+  .detail .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; font-size: 0.8rem; }
+  .detail .meta > span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--card-edge); }
+  .detail .meta .how { font-weight: 600; border-color: transparent; background: color-mix(in srgb, var(--cat) 28%, transparent); }
+  .detail .meta code { font: 600 0.95em ui-monospace, monospace; }
+  .detail p { margin: 0 0 12px; }
+  .detail .tip { font-size: 0.9rem; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--cat) 12%, var(--card)); }
+  .detail .other { font-size: 0.9rem; color: var(--muted); margin: 0; }
+  .detail .intro { color: var(--muted); }
+  .detail .start { font: inherit; font-weight: 600; cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--text); background: var(--text); color: var(--bg); }
+  .detail .close { display: none; }
 
-  /* ---------- Workflow cards ---------- */
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--card-edge); border-radius: 12px; padding: 16px 18px; }
-  .card h3 { margin: 0 0 8px; font-size: 1rem; }
-  .card ol, .card ul { margin: 0; padding-left: 1.2em; }
-  .card li { margin: 4px 0; }
+  /* On narrow screens the detail panel becomes a bottom sheet */
+  @media (max-width: 1000px) {
+    .detail {
+      position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 10; top: auto;
+      max-height: 55vh; overflow: auto;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+      transform: translateY(calc(100% + 24px)); transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .detail.open { transform: none; }
+    .detail .close {
+      display: grid; place-items: center; position: absolute; top: 10px; right: 10px;
+      width: 36px; height: 36px; border-radius: 8px; border: 0; cursor: pointer;
+      background: transparent; color: var(--text);
+    }
+    .detail .intro-block { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .detail, .ctl, .ctl .shape { transition: none; } }
+
+  /* ---------- Workflows ---------- */
+  .flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px 32px; }
+  .flow { border-top: 2px solid var(--text); padding-top: 12px; }
+  .flow h3 { margin: 0 0 8px; font-size: 1rem; }
+  .flow ol, .flow ul { margin: 0; padding-left: 1.2em; }
+  .flow li { margin: 4px 0; }
   kbd { font: 600 0.8em ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--card-edge); border-radius: 4px; background: var(--bg); }
   footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
   a { color: var(--focus); }
@@ -175,15 +214,18 @@
   </div>
 
   <div class="layout">
-    <div class="rack" id="rack"></div>
-    <aside class="detail" id="detail" aria-live="polite">
-      <p class="empty">Select a control to see its description.</p>
-    </aside>
+    <div class="racks" id="racks">
+      <h2 class="group-title">Controllers</h2>
+      <div class="rack" id="rack-controls"></div>
+      <h2 class="group-title">Jacks</h2>
+      <div class="rack" id="rack-jacks"></div>
+    </div>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
   </div>
 
   <h2>Quick workflows</h2>
-  <div class="cards">
-    <div class="card">
+  <div class="flows">
+    <div class="flow">
       <h3>Before the set</h3>
       <ol>
         <li>Page 1: select a track (<kbd>B4.1/3/5/7</kbd>) and program steps (<kbd>B2</kbd>/<kbd>B3</kbd>).</li>
@@ -192,7 +234,7 @@
         <li>Long press <kbd>B5.8</kbd> to save the groove.</li>
       </ol>
     </div>
-    <div class="card">
+    <div class="flow">
       <h3>Build up / break down</h3>
       <ul>
         <li>Mute buttons (<kbd>B4.2/4/6/8</kbd>) cut immediately.</li>
@@ -200,7 +242,7 @@
         <li>LED lit = track is silent.</li>
       </ul>
     </div>
-    <div class="card">
+    <div class="flow">
       <h3>Drop</h3>
       <ol>
         <li>Press <kbd>B5.3</kbd>: all drums stop.</li>
@@ -208,7 +250,7 @@
         <li>Drums return on the next bar, with their own mutes kept.</li>
       </ol>
     </div>
-    <div class="card">
+    <div class="flow">
       <h3>Evolve, then freeze</h3>
       <ul>
         <li>Turn the variation pots up and <kbd>P1.2</kbd> left: patterns evolve.</li>
@@ -286,7 +328,7 @@ const KICK = track("Kick"), SNARE = track("Snare"), HIHAT = track("HiHat"), CLAP
 
 const MODULES = [
   {
-    title: "Master", sub: "Inputs / outputs", cols: 2,
+    title: "Master", sub: "Inputs / outputs", cols: 2, group: "jacks",
     controls: [
       { id: "I1", type: "jack", all: ["clock", "Clock in", "Patch",
           "External 16th-note clock (4 pulses per quarter note). When nothing is patched, the internal clock (P1.1) is used.",
@@ -311,7 +353,7 @@ const MODULES = [
     ],
   },
   {
-    title: "G8", sub: "Gates", cols: 2,
+    title: "G8", sub: "Gates", cols: 2, group: "jacks",
     controls: [
       { id: "G1.1", type: "jack", all: ["io", "Kick", "Output", "Kick trigger."] },
       { id: "G1.5", type: "jack", all: ["io", "Kick acc.", "Output", "High while an accented Kick step plays. Patch to a VCA, decay or level input."] },
@@ -436,9 +478,16 @@ let page = 1;            // current Droid page (1 or 2)
 let current = null;      // selected control id
 let filter = null;       // highlighted category
 
-const rack = document.getElementById("rack");
+const racks = document.getElementById("racks");
 const detail = document.getElementById("detail");
 const legend = document.getElementById("legend");
+const RACKS = {
+  controls: document.getElementById("rack-controls"),
+  jacks: document.getElementById("rack-jacks"),
+};
+
+const CLOSE_ICON = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">' +
+  '<path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // Return the description of a control for the current page
 function describe(ctl) {
@@ -451,23 +500,29 @@ function findControl(id) {
   return null;
 }
 
+function catColor(cat) {
+  return `var(${CATEGORIES[cat][1]})`;
+}
+
 function renderRack() {
-  rack.innerHTML = "";
+  RACKS.controls.innerHTML = "";
+  RACKS.jacks.innerHTML = "";
   for (const m of MODULES) {
     const el = document.createElement("section");
     el.className = "module";
+    el.setAttribute("aria-label", `${m.title} ${m.sub}`);
     el.innerHTML = `<h3><b>${m.title}</b>${m.sub}</h3>`;
     const grid = document.createElement("div");
     grid.className = `grid cols-${m.cols}`;
     for (const c of m.controls) {
       const d = describe(c);
+      const used = d && d !== FREE;
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `ctl ${c.type}` + (d && d !== FREE ? "" : " off");
+      b.className = `ctl ${c.type}` + (used ? "" : " off");
       b.dataset.id = c.id;
-      const cat = d ? d[0] : null;
-      b.style.setProperty("--cat", d && d !== FREE ? `var(${CATEGORIES[cat][1]})` : "var(--c-off)");
-      if (filter && cat === filter && d !== FREE) b.classList.add("match");
+      b.style.setProperty("--cat", used ? catColor(d[0]) : "var(--c-off)");
+      if (filter && used && d[0] === filter) b.classList.add("match");
       if (c.id === current) b.setAttribute("aria-current", "true");
       const label = d ? d[1] : "—";
       b.setAttribute("aria-label", `${c.id}: ${d ? d[1] : "not used on this page"}`);
@@ -478,38 +533,56 @@ function renderRack() {
       grid.appendChild(b);
     }
     el.appendChild(grid);
-    rack.appendChild(el);
+    RACKS[m.group || "controls"].appendChild(el);
   }
-  rack.classList.toggle("filtering", !!filter);
+  racks.classList.toggle("filtering", !!filter);
+}
+
+// Panel shown before any control is selected
+function showIntro() {
+  detail.style.setProperty("--cat", "var(--c-off)");
+  detail.innerHTML = `
+    <div class="intro-block">
+      <h3>Pick a control</h3>
+      <p class="intro">Hover or click any button, pot or jack on the panels to see what it does on the current page.</p>
+      <button type="button" class="start" data-go="B5.4">Start with Run / Stop</button>
+    </div>`;
+  detail.querySelector(".start").addEventListener("click", () => select("B5.4"));
+}
+
+// What the control does on the other page (for controls that change role)
+function otherPage(c) {
+  if ("all" in c) return "";
+  const other = page === 1 ? c.p2 : c.p1;
+  return `<p class="other">On Page ${page === 1 ? 2 : 1}: ${other ? other[1] : "not used"}</p>`;
 }
 
 // Show a control in the detail panel
 function show(id) {
   const c = findControl(id);
   const d = describe(c);
+  const close = `<button type="button" class="close" aria-label="Close">${CLOSE_ICON}</button>`;
   if (!d) {
     detail.style.setProperty("--cat", "var(--c-off)");
-    detail.innerHTML = `<div class="kicker">${c.id}</div><h4>Not used on Page ${page}</h4>
-      <p>Switch to Page ${page === 1 ? 2 : 1} to see what this control does there.</p>`;
-    return;
+    detail.innerHTML = `${close}<h3>Not used on Page ${page}</h3>
+      <div class="meta"><span><code>${c.id}</code></span></div>
+      ${otherPage(c)}`;
+  } else {
+    const [cat, label, how, text, tip] = d;
+    const used = d !== FREE;
+    detail.style.setProperty("--cat", used ? catColor(cat) : "var(--c-off)");
+    detail.innerHTML = `${close}
+      <h3>${label}</h3>
+      <div class="meta">
+        <span><code>${c.id}</code></span>
+        ${used ? `<span><span class="dot"></span>${CATEGORIES[cat][0]}</span>` : ""}
+        ${how ? `<span class="how">${how}</span>` : ""}
+      </div>
+      <p>${text}</p>
+      ${tip ? `<p class="tip">${tip}</p>` : ""}
+      ${otherPage(c)}`;
   }
-  const [cat, label, how, text, tip] = d;
-  detail.style.setProperty("--cat", `var(${CATEGORIES[cat][1]})`);
-  detail.innerHTML = `
-    <div class="kicker"><span class="dot"></span>${CATEGORIES[cat][0]} · ${c.id}</div>
-    <h4>${label}</h4>
-    ${how ? `<span class="how">${how}</span>` : ""}
-    <p>${text}</p>
-    ${tip ? `<p class="tip">${tip}</p>` : ""}
-    ${otherPage(c)}`;
-}
-
-// For controls that change role, tell what they do on the other page
-function otherPage(c) {
-  if ("all" in c) return "";
-  const other = page === 1 ? c.p2 : c.p1;
-  const label = other ? other[1] : "not used";
-  return `<p class="tip">On Page ${page === 1 ? 2 : 1}: ${label}</p>`;
+  detail.querySelector(".close").addEventListener("click", closeDetail);
 }
 
 // Click keeps the selection; hover only previews it
@@ -517,7 +590,20 @@ function select(id) {
   current = id;
   renderRack();
   show(id);
+  detail.classList.add("open");
 }
+
+function closeDetail() {
+  detail.classList.remove("open");
+  const id = current;
+  current = null;
+  renderRack();
+  if (id) RACKS.controls.parentElement.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && detail.classList.contains("open")) closeDetail();
+});
 
 function renderLegend() {
   legend.innerHTML = "";
@@ -549,8 +635,8 @@ document.querySelectorAll(".pages button").forEach((b) => {
   });
 });
 
-// When the pointer leaves the rack, go back to the clicked control
-rack.addEventListener("mouseleave", () => { if (current) show(current); });
+// When the pointer leaves the panels, go back to the clicked control
+racks.addEventListener("mouseleave", () => { if (current) show(current); else showIntro(); });
 
 // Keep the detail panel below the sticky toolbar (its height changes when it wraps)
 const toolbar = document.querySelector(".toolbar");
@@ -561,6 +647,7 @@ window.addEventListener("resize", syncToolbarHeight);
 
 renderLegend();
 renderRack();
+showIntro();
 syncToolbarHeight();
 </script>
 </body>

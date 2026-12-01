@@ -10,16 +10,20 @@ It is designed to be the main sequencer of a modular live set, with a focus on i
 
 - **4 drum tracks** (Kick, Snare, HiHat, Clap) with algoquencer
 - **16-step pattern programming** with 2 controllers
-- **One mute button per track** – unmute lands on the next bar
-- **Global drum mute** (drop) – drums come back on the next bar
+- **One mute button per track** – unmute lands on the next phrase
+- **Global drum mute** (drop) – drums come back on the next phrase
+- **Phrase length** (1 to 16 bars) for all quantized changes
+- **Stage display** on the Master LED matrix: beat, phrase, mutes, transport
 - **Run/Stop** with automatic reset on start
 - **Swing**, **accents**, **fills** and **per-track pattern length** (polymeter)
 - **Freeze/chaos macro** controlling the repetition of all tracks
 - **Groove backup**: save and recall all patterns in one gesture
+- **New random pattern** per track with a long press
 - **CV sequencer** (motoquencer) with 4 motor faders and "lucky" randomization
+- **Bass mute and transposition**, quantized to the phrase
 - **Two long LFOs** synced to the bar (1 to 32 bars)
 - **Sync outputs**: clock, quarter notes, bar, reset
-- **Internal clock**, or external clock on I1
+- **Internal clock**, external 16th-note clock on I1, or **24 PPQN clock** (DAW, MIDI interface) on I2
 
 ## Hardware Requirements
 
@@ -41,6 +45,7 @@ Copy the `droid.ini` file to an SD card and load it into your Droid Master modul
 
 **Inputs:**
 - **I1**: External clock (optional). Must be **16th notes** (4 pulses per quarter note). When nothing is patched, the internal clock is used
+- **I2**: 24 PPQN clock (optional), e.g. from a DAW through a MIDI-to-CV interface. When patched, it has priority over I1
 - **I5**: Global reset (optional)
 
 **Outputs:**
@@ -63,10 +68,13 @@ Copy the `droid.ini` file to an SD card and load it into your Droid Master modul
 - Each start sends a **reset**: all tracks, LFOs and the rest of the rack (via O5) restart on beat 1
 - **P1.1**: Internal tempo (ignored when a clock is patched into I1)
 - **P4.1**: Swing. Fully left = straight. Turning right delays every second 16th note (up to half a step)
+- **P4.2**: Phrase length: 1, 2, 4, 8 or 16 bars. Unmutes, drop returns and bass transposition all wait for the start of the next phrase
 
 **Droid as master clock:** leave I1 unpatched, send O1 (or O3) and O5 to the other modules.
 
 **External clock:** patch a 16th-note clock into I1 and, if available, a reset into I5. Run/Stop still works: it gates the incoming clock. If the external clock already has swing, keep P4.1 fully left.
+
+**DAW clock (24 PPQN):** patch the 24 PPQN clock of your MIDI-to-CV interface into I2 and its start/reset output into I5. The Droid divides it by 6 to get 16th notes. The reset is important: without it, the division may start on the wrong pulse and the groove will be shifted.
 
 ### 3. Pages
 
@@ -84,6 +92,8 @@ Mutes, Run/Stop, swing and LFOs work on both pages.
 - **B4.7**: Clap
 
 The corresponding LED lights up to indicate the selected track.
+
+**New random pattern:** long press (1 s) on a track button gives this track a new random pattern. Save the groove first (B5.8 long press) so you can go back.
 
 **Pattern programming:**
 - Use buttons **B2.1-B2.8** and **B3.1-B3.8** to program the 16 steps of the selected track
@@ -121,7 +131,7 @@ Controls how often the random part of the patterns repeats, for all tracks at on
 
 All mute buttons work the same way:
 - First press: the track is **muted immediately**
-- Second press: the track **comes back on the next bar** (beat 1)
+- Second press: the track **comes back at the start of the next phrase** (P4.2: 1 to 16 bars)
 - **LED lit = the track is silent**. After the second press, the LED stays lit until the track actually comes back
 
 Each track keeps its own mute state when the global mute is released.
@@ -149,7 +159,34 @@ Each press changes half of the steps at random.
 
 Tip: save the groove (B5.8 long press on Page 1) before using the lucky buttons, so you can go back.
 
-### 7. Long LFOs (all pages)
+**Bass mute (Page 2):**
+- **B2.4**: mutes the gate of the CV sequencer immediately. Press again: the bass comes back at the next phrase
+- The LED shows the requested state; the Master display (row 4) shows the real state
+
+**Transposition (Page 2):**
+- **B3.1-B3.8**: -12, -5, -2, 0, +3, +5, +7, +12 semitones
+- The new transposition is applied at the start of the next phrase. The LED shows the requested value
+- B3.4 (0) is the starting position
+
+### 7. Master LED Display
+
+The 4×4 LED matrix of the Master shows the state of the set, readable in the dark:
+
+| Row | LEDs |
+|-----|------|
+| 1 | Beat in the bar (beat 1 in yellow) |
+| 2 | Progress in the phrase (fills up, last quarter in orange) |
+| 3 | Kick, Snare, HiHat, Clap |
+| 4 | Bass, Drop, Run/Stop, Clock source |
+
+- **Green**: playing / running
+- **Red**: muted / stopped
+- **Blinking orange**: comes back at the next phrase
+- **Clock source**: cyan = I1 or internal clock, blue = I2 (24 PPQN)
+
+Turning P5.1 (Page 2) shows its value on the matrix for a moment.
+
+### 8. Long LFOs (all pages)
 
 Two LFOs synced to the bar, for slow timbre changes (filter, decay, resonance…). They restart on reset.
 
@@ -158,7 +195,7 @@ Two LFOs synced to the bar, for slow timbre changes (filter, decay, resonance…
 - **O7**: LFO 1 (sine)
 - **O8**: LFO 2 (triangle)
 
-### 8. Controller Overview
+### 9. Controller Overview
 
 **Controller 1 (P10):**
 - P1.1: Clock speed
@@ -170,11 +207,11 @@ Two LFOs synced to the bar, for slow timbre changes (filter, decay, resonance…
 
 **Controller 2 (P2B8):**
 - P2.1/P2.2: LFO 1/2 length
-- B2.1-B2.8: Steps (Page 2: B2.1-B2.3 lucky buttons)
+- B2.1-B2.8: Steps (Page 2: B2.1-B2.3 lucky buttons, B2.4 bass mute)
 
 **Controller 3 (P2B8):**
 - P3.1/P3.2: LFO 1/2 depth
-- B3.1-B3.8: Steps
+- B3.1-B3.8: Steps (Page 2: bass transposition)
 
 **Controller 4 (P2B8 - Tracks):**
 
@@ -186,7 +223,8 @@ Two LFOs synced to the bar, for slow timbre changes (filter, decay, resonance…
 | B4.7: Clap select | B4.8: Clap mute |
 
 - P4.1: Swing
-- P4.2: Free
+- P4.2: Phrase length
+- Long press on a select button: new random pattern
 
 **Controller 5 (P2B8 - Transport & Performance):**
 - P5.1: Motoquencer step count
@@ -200,7 +238,7 @@ Two LFOs synced to the bar, for slow timbre changes (filter, decay, resonance…
 - B5.7: Length edit (Page 1) / Fader page steps 1-4 (Page 2)
 - B5.8: Groove backup (Page 1) / Fader page steps 5-8 (Page 2)
 
-### 9. Usage Tips
+### 10. Usage Tips
 
 **Preparing a set:**
 1. Program a basic groove on each track (Page 1)
@@ -208,8 +246,11 @@ Two LFOs synced to the bar, for slow timbre changes (filter, decay, resonance…
 3. Save the groove (B5.8 long press)
 
 **Live improvisation:**
-- Build up and break down the track with the mute buttons: returns always land on the bar
-- Global mute (B5.3) for drops: press it again during the break, drums return on the next bar
+- Set the phrase length (P4.2) to 8 or 16 bars: every return then lands on a musical phrase
+- Build up and break down the track with the mute buttons: watch row 2 of the Master display to know when the next phrase starts
+- Global mute (B5.3) for drops: press it again during the break, drums return on the next phrase
+- Move the bass with the transposition buttons: the change waits for the phrase
+- Out of ideas on a track? Long press its button for a new random pattern
 - Turn the variation pots and P1.2 to the left to let the groove evolve, then turn P1.2 right to freeze a good moment
 - Use different pattern lengths for hypnotic polymeters
 - Use O7/O8 on filters for slow evolutions over 8, 16 or 32 bars

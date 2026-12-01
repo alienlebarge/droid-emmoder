@@ -23,7 +23,7 @@ The configuration requires specific Droid hardware modules:
 - 1 M4 module
 
 ### I/O Configuration
-- **Inputs**: I1 (16th-note clock, normalized to internal LFO via N1), I5 (Reset)
+- **Inputs**: I1 (16th-note clock, normalized to internal LFO via N1), I2 (24 PPQN clock, priority over I1; detected via N2 = -1), I5 (Reset)
 - **Outputs**: O1 (Clock with swing), O2 (CV), O3 (Quarter clock), O4 (Bar clock), O5 (Reset), O6 (Gate), O7/O8 (Bar-synced LFOs)
 - **Gates**: G1.1-G1.4 (Kick, Snare, HiHat, Clap triggers), G1.5-G1.8 (accents, same order)
 
@@ -41,7 +41,9 @@ The `droid.ini` file is organized into functional sections:
 - **4 Drum Tracks**: Kick, Snare, HiHat, Clap
 - **Algoquencer Circuits**: Each track uses the `algoquencer` circuit for pattern generation
 - **16-Step Sequencing**: Step buttons distributed across two P2B8 controllers
-- **Mute System**: One mute button per track + global mute; mute immediate, unmute on next bar (`[button]` + `[flipflop]` reset by `_BAR`), applied by gating triggers with `[logic]`
+- **Mute System**: One mute button per track + global mute + bass mute; mute immediate, unmute on next phrase (`[button]` + `[flipflop]` reset by `_PHRASE`), applied by gating triggers with `[logic]`
+- **Phrase**: P4.2 sets 1/2/4/8/16 bars (`[math]` power of 2, `[clocktool]` dividing `_BAR`); all quantized changes use `_PHRASE`
+- **Stage display**: Master LED matrix R1-R16 driven by `[compare]` circuits (row 1 beat, row 2 phrase progress, row 3 drum mutes, row 4 bass/drop/run/clock source)
 - **Activity/Variation Controls**: Per-track activity and variation potentiometers
 
 ### Motoquencer (Page 2)
@@ -51,8 +53,8 @@ The `droid.ini` file is organized into functional sections:
 
 ### Control Mapping
 - **P1 (P10)**: Clock speed, freeze/chaos (P1.2 = dejavu), track activity/variation
-- **B2/B3 (P2B8)**: 16-step sequencer buttons (odd/even distribution); Page 2: B2.1-B2.3 motoquencer lucky triggers. P2.x = LFO length, P3.x = LFO depth
-- **B4 (P2B8)**: Left column track select (Page 1), right column track mutes (all pages). P4.1 = swing
+- **B2/B3 (P2B8)**: 16-step sequencer buttons (odd/even distribution); Page 2: B2.1-B2.3 motoquencer lucky triggers, B2.4 bass mute, B3.1-B3.8 bass transposition (sampled on `_PHRASE`). P2.x = LFO length, P3.x = LFO depth
+- **B4 (P2B8)**: Left column track select (Page 1, long press = reroll), right column track mutes (all pages). P4.1 = swing, P4.2 = phrase length
 - **B5 (P2B8)**: B5.1/B5.2 pages, B5.3 global mute, B5.4 Run/Stop; B5.5-B5.8 = fill/accent edit/length edit/groove backup (Page 1) or motoquencer controls (Page 2)
 - **P5.1 (P2B8)**: Motoquencer step count control (M4 faders are addressed by `motoquencer` via `firstfader`, not `P` registers)
 - **Page buttons**: `B5.1` = Page 1 (drums), `B5.2` = Page 2 (CV). `B5.7`/`B5.8` = motoquencer fader pages (steps 1-4 / 5-8).
@@ -89,7 +91,7 @@ The `droid.ini` file is organized into functional sections:
 
 Since this is a hardware configuration project, there are no traditional build/test/lint commands. Development involves:
 
-1. **Edit Configuration**: Modify `droid.ini` directly - all configuration and inline documentation is contained in this single file
+1. **Edit Configuration**: Modify `droid.ini` directly - all configuration and inline documentation is contained in this single file. The four drum tracks are identical except for registers: keep them in sync
 2. **Update User Manual**: **CRITICAL** - When making changes to `droid.ini`, always update the corresponding user manual in `README.md` to reflect the changes. The README.md contains the French user manual that must be kept in sync with the actual configuration
 3. **Reference Examples**: Use `doc/patches/` for inspiration and `doc/manual/droid-patch-snippets-blue-6.txt` for circuit syntax examples
 4. **Hardware Testing**: Load configuration onto Droid hardware via SD card
@@ -131,7 +133,8 @@ The interactive control map `docs/index.html` must also stay in sync: control la
 - `_RUN`, `_START`: Transport state and start trigger
 - `_STRAIGHT_CLOCK`: Clock gated by Run (no swing)
 - `_CLOCK`: Main clock signal with swing
-- `_QUARTER`, `_BAR`: Quarter-note and bar clocks
+- `_QUARTER`, `_BAR`, `_PHRASE`: Quarter-note, bar and phrase clocks
+- `_DAW`, `_NO_DAW`: 1 when a cable is (not) patched into I2
 - `_RESET`: Global reset signal
 - `_CLOCK_SPEED`: Internal clock rate control
 - `_PAGE_1`, `_PAGE_2`: Page selection system

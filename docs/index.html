@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Droid Emmoder – Control Map</title>
+<meta name="description" content="Interactive control map of the Droid Emmoder live sequencer: what every button, pot and jack does on each page.">
+<style>
+  /* ------------------------------------------------------------
+     Colors: one color per function category.
+     Light and dark themes follow the system setting.
+     ------------------------------------------------------------ */
+  :root {
+    --bg: #f3f1ec;
+    --text: #1d1d1f;
+    --muted: #5f5f66;
+    --panel: #2b2c30;
+    --panel-edge: #17181a;
+    --panel-text: #e9e9ec;
+    --panel-muted: #9a9aa3;
+    --card: #ffffff;
+    --card-edge: #d9d6cf;
+    --focus: #0a64d8;
+
+    --c-transport: #e5484d;
+    --c-clock: #f5a524;
+    --c-page: #a3a3ad;
+    --c-select: #3e9bff;
+    --c-mute: #ff6bb3;
+    --c-step: #f2f2f2;
+    --c-sound: #46c37b;
+    --c-perf: #b07cff;
+    --c-cv: #2ec8c8;
+    --c-lfo: #d8e04a;
+    --c-io: #8fb4ff;
+    --c-off: #55565c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214;
+      --text: #ececef;
+      --muted: #a0a0aa;
+      --panel: #26272b;
+      --panel-edge: #050506;
+      --card: #1c1d20;
+      --card-edge: #333438;
+      --focus: #6aa8ff;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214;
+    --text: #ececef;
+    --muted: #a0a0aa;
+    --panel: #26272b;
+    --panel-edge: #050506;
+    --card: #1c1d20;
+    --card-edge: #333438;
+    --focus: #6aa8ff;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.8rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.2rem; margin: 56px 0 16px; }
+  .lede { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
+
+  /* Browser surfaces */
+  html { scrollbar-color: var(--card-edge) var(--bg); }
+  ::selection { background: color-mix(in srgb, var(--focus) 30%, transparent); }
+  a { text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- Toolbar: page switch + legend ---------- */
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center;
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg); padding: 12px 0; border-bottom: 1px solid var(--card-edge);
+  }
+  .pages { display: inline-flex; border: 1px solid var(--card-edge); border-radius: 10px; overflow: hidden; }
+  .pages button {
+    font: inherit; font-weight: 600; border: 0; padding: 8px 16px; cursor: pointer;
+    background: var(--card); color: var(--text);
+  }
+  .pages button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .legend button {
+    font: inherit; font-size: 0.85rem; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--card-edge); background: var(--card); color: var(--text);
+    border-radius: 999px; padding: 3px 10px;
+  }
+  .legend button:hover, .pages button:hover { border-color: var(--muted); }
+  .legend button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+  @media (max-width: 700px) {
+    .toolbar { gap: 10px; }
+    .legend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+    .legend li { flex: none; }
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cat); flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+
+  /* ---------- Layout: rack + detail panel ---------- */
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; margin-top: 20px; align-items: start; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+
+  .group-title { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+  .rack + .group-title { margin-top: 28px; }
+
+  /* Panels are drawn to scale: 1 HP (5.08 mm) = var(--hp) pixels,
+     a 3U panel is 25.3 HP tall. Control positions come from the
+     DROID Forge panel geometry. */
+  .racks { --hp: 25px; min-width: 0; }
+  @media (max-width: 700px) { .racks { --hp: 22px; } }
+  .rack {
+    display: flex; gap: 8px; align-items: flex-start;
+    overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin;
+  }
+
+  .module { flex: none; margin: 0; }
+  .panel {
+    position: relative;
+    width: calc(var(--hp) * var(--w));
+    height: calc(var(--hp) * 25.3);
+    background: linear-gradient(180deg, #34353a, var(--panel) 18%);
+    border: 1px solid var(--panel-edge); border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    color: var(--panel-text);
+  }
+  /* Mounting holes */
+  .panel::before, .panel::after {
+    content: ""; position: absolute; left: calc(var(--hp) * 0.75);
+    width: calc(var(--hp) * 0.35); height: calc(var(--hp) * 0.35);
+    border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4);
+  }
+  .panel::before { top: calc(var(--hp) * 0.3); }
+  .panel::after { bottom: calc(var(--hp) * 0.3); }
+  .module figcaption { margin-top: 6px; font-size: 0.75rem; line-height: 1.3; color: var(--muted); text-align: center; }
+  .module figcaption b { display: block; color: var(--text); font-size: 0.8rem; }
+
+  /* Decorative LED matrix (Master, G8) */
+  .led {
+    position: absolute; width: calc(var(--hp) * 0.9); height: calc(var(--hp) * 0.9);
+    transform: translate(-50%, -50%); border-radius: 2px;
+    background: #17181b; box-shadow: inset 0 0 0 1px #45464c;
+  }
+  .panel-name {
+    position: absolute; left: 0; right: 0; top: calc(var(--hp) * 1.2);
+    text-align: center; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; color: var(--panel-muted);
+  }
+
+  /* A control, centered on its real position */
+  .ctl {
+    --cat: var(--c-off);
+    position: absolute; transform: translate(-50%, -50%);
+    width: calc(var(--hp) * var(--s)); height: calc(var(--hp) * var(--s));
+    font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer;
+    transition: opacity 160ms ease-out;
+  }
+  .ctl .shape {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    border: 3px solid var(--cat); transition: transform 80ms ease-out, box-shadow 120ms ease-out;
+    font-size: 0.62rem; font-weight: 600; color: var(--panel-muted); font-variant-numeric: tabular-nums;
+  }
+  .ctl:hover .shape { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); }
+  .ctl[aria-current="true"] .shape { box-shadow: 0 0 0 3px var(--panel-text); }
+  .ctl:focus-visible { outline: none; }
+  .ctl:focus-visible .shape { box-shadow: 0 0 0 3px var(--focus); }
+  .ctl:active .shape { transform: scale(0.94); }
+
+  .ctl.pot .shape { border-radius: 50%; background: radial-gradient(circle at 50% 35%, #4a4b51, #2a2b2f 70%); }
+  .ctl.pot .shape::before {
+    content: ""; position: absolute; left: 50%; top: 8%; width: 2px; height: 26%;
+    background: var(--panel-text); transform: translateX(-50%); border-radius: 1px;
+  }
+  .ctl.pot.big .shape { border-width: 4px; }
+  .ctl.pot:not(.big) .shape::before { display: none; }
+  .ctl.pot:not(.big) .shape { font-size: 0.55rem; }
+  .ctl.btn .shape { border-radius: 6px; background: color-mix(in srgb, var(--cat) 22%, #2c2d31); color: var(--panel-text); }
+  .ctl.jack .shape { border-radius: 50%; background: #0d0d0f; border-width: 2px; box-shadow: inset 0 0 0 3px #6f7077; color: #c9c9cf; font-size: 0.55rem; }
+  .ctl.jack:hover .shape { box-shadow: inset 0 0 0 3px #6f7077, 0 0 0 3px rgba(255, 255, 255, 0.18); }
+  .ctl.jack[aria-current="true"] .shape { box-shadow: inset 0 0 0 3px #6f7077, 0 0 0 3px var(--panel-text); }
+  .ctl.touch .shape { border-radius: 6px; background: color-mix(in srgb, var(--cat) 22%, #2c2d31); color: var(--panel-text); }
+
+  /* Motor fader: long slot with a cap */
+  .ctl.fader { width: calc(var(--hp) * 2.3); height: calc(var(--hp) * 15.2); }
+  .ctl.fader .shape, .ctl.fader:hover .shape, .ctl.fader[aria-current="true"] .shape, .ctl.fader:focus-visible .shape { border: 0; background: transparent; box-shadow: none; }
+  .ctl.fader .shape::before {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: calc(var(--hp) * 0.32);
+    transform: translateX(-50%); background: #0d0d0f; border-radius: 3px; box-shadow: 0 0 0 1px #45464c;
+  }
+  .ctl.fader .cap {
+    position: absolute; left: 0; right: 0; top: 38%; height: calc(var(--hp) * 2.2);
+    border-radius: 4px; background: linear-gradient(180deg, #e8e8ec, #b9b9c0);
+    border: 3px solid var(--cat); transition: box-shadow 120ms ease-out;
+  }
+  .ctl.fader:hover .cap { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); }
+  .ctl.fader[aria-current="true"] .cap { box-shadow: 0 0 0 3px var(--panel-text); }
+  .ctl.fader:focus-visible .cap { box-shadow: 0 0 0 3px var(--focus); }
+
+  /* Label chip above each control, like the DROID Forge */
+  .ctl .label {
+    position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%);
+    width: calc(var(--hp) * var(--lw, 2.4));
+    font-size: 0.62rem; font-weight: 600; line-height: 1.12; text-align: center;
+    color: var(--panel-text); pointer-events: none;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .ctl.off .label { color: var(--panel-muted); font-weight: 400; }
+  .racks.filtering .ctl:not(.match) { opacity: 0.2; }
+
+
+  /* ---------- Detail panel ---------- */
+  .detail {
+    position: sticky; top: calc(var(--toolbar-h, 64px) + 16px);
+    background: var(--card); border: 1px solid var(--card-edge); border-radius: 12px; padding: 18px;
+  }
+  .detail h3 { font-size: 1.3rem; line-height: 1.25; margin: 0 0 10px; padding-right: 32px; }
+  .detail .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; font-size: 0.8rem; }
+  .detail .meta > span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--card-edge); }
+  .detail .meta .how { font-weight: 600; border-color: transparent; background: color-mix(in srgb, var(--cat) 28%, transparent); }
+  .detail .meta code { font: 600 0.95em ui-monospace, monospace; }
+  .detail p { margin: 0 0 12px; }
+  .detail .tip { font-size: 0.9rem; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--cat) 12%, var(--card)); }
+  .detail .other { font-size: 0.9rem; color: var(--muted); margin: 0; }
+  .detail .intro { color: var(--muted); }
+  .detail .start { font: inherit; font-weight: 600; cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--text); background: var(--text); color: var(--bg); }
+  .detail .close { display: none; }
+
+  /* On narrow screens the detail panel becomes a bottom sheet */
+  @media (max-width: 1000px) {
+    .detail {
+      position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 10; top: auto;
+      max-height: 55vh; overflow: auto;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+      transform: translateY(calc(100% + 24px)); transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .detail.open { transform: none; }
+    .detail .close {
+      display: grid; place-items: center; position: absolute; top: 10px; right: 10px;
+      width: 36px; height: 36px; border-radius: 8px; border: 0; cursor: pointer;
+      background: transparent; color: var(--text);
+    }
+    .detail .intro-block { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .detail, .ctl, .ctl .shape { transition: none; } }
+
+  /* ---------- Workflows ---------- */
+  .flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px 32px; }
+  .flow { border-top: 2px solid var(--text); padding-top: 12px; }
+  .flow h3 { margin: 0 0 8px; font-size: 1rem; }
+  .flow ol, .flow ul { margin: 0; padding-left: 1.2em; }
+  .flow li { margin: 4px 0; }
+  kbd { font: 600 0.8em ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--card-edge); border-radius: 4px; background: var(--bg); }
+  footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
+  a { color: var(--focus); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Droid Emmoder – Control Map</h1>
+  <p class="lede">Click or hover any button, pot or jack to see what it does. Switch between Page&nbsp;1 (Drums) and Page&nbsp;2 (CV sequencer): the labels change with the page, exactly like on the hardware. Panels are drawn to scale, with every control at its real position.</p>
+
+  <div class="toolbar">
+    <div class="pages" role="group" aria-label="Droid page">
+      <button type="button" data-page="1" aria-pressed="true">Page 1 · Drums</button>
+      <button type="button" data-page="2" aria-pressed="false">Page 2 · CV</button>
+    </div>
+    <ul class="legend" id="legend" aria-label="Highlight a category"></ul>
+  </div>
+
+  <div class="layout">
+    <div class="racks" id="racks">
+      <h2 class="group-title">Controllers</h2>
+      <div class="rack" id="rack-controls"></div>
+      <h2 class="group-title">Jacks</h2>
+      <div class="rack" id="rack-jacks"></div>
+    </div>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <h2>Quick workflows</h2>
+  <div class="flows">
+    <div class="flow">
+      <h3>Before the set</h3>
+      <ol>
+        <li>Page 1: select a track (<kbd>B4.1/3/5/7</kbd>) and program steps (<kbd>B2</kbd>/<kbd>B3</kbd>).</li>
+        <li>Hold <kbd>B5.6</kbd> + steps to set accents.</li>
+        <li>Hold <kbd>B5.7</kbd> + step N to set the track length.</li>
+        <li>Long press <kbd>B5.8</kbd> to save the groove.</li>
+      </ol>
+    </div>
+    <div class="flow">
+      <h3>Build up / break down</h3>
+      <ul>
+        <li>Mute buttons (<kbd>B4.2/4/6/8</kbd>) cut immediately.</li>
+        <li>Press again: the track returns on the next bar.</li>
+        <li>LED lit = track is silent.</li>
+      </ul>
+    </div>
+    <div class="flow">
+      <h3>Drop</h3>
+      <ol>
+        <li>Press <kbd>B5.3</kbd>: all drums stop.</li>
+        <li>Press it again any time during the break.</li>
+        <li>Drums return on the next bar, with their own mutes kept.</li>
+      </ol>
+    </div>
+    <div class="flow">
+      <h3>Evolve, then freeze</h3>
+      <ul>
+        <li>Turn the variation pots up and <kbd>P1.2</kbd> left: patterns evolve.</li>
+        <li>Turn <kbd>P1.2</kbd> right to freeze a good moment.</li>
+        <li>Lost? Short press <kbd>B5.8</kbd> recalls the saved groove.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    Full manual: <a href="https://github.com/alienlebarge/droid-emmoder#readme">README</a>. Configuration: <a href="https://github.com/alienlebarge/droid-emmoder/blob/main/droid.ini">droid.ini</a>.
+  </footer>
+</div>
+
+<script>
+/* ==============================================================
+   DATA – edit this part to change labels and descriptions.
+
+   Each control has:
+     id    : Droid register (e.g. "B5.5")
+     type  : "pot", "btn", "jack" or "fader"
+     (the position on the panel is computed from the id, see LAYOUT)
+     all   : description used on both pages, or
+     p1/p2 : one description per page.
+   A description is:
+     [category, short label, how to use, text, optional tip]
+   Use null for "not used on this page".
+   ============================================================== */
+
+const CATEGORIES = {
+  transport: ["Transport", "--c-transport"],
+  clock:     ["Clock & sync", "--c-clock"],
+  page:      ["Pages", "--c-page"],
+  select:    ["Track select", "--c-select"],
+  mute:      ["Mutes", "--c-mute"],
+  step:      ["Steps", "--c-step"],
+  sound:     ["Activity / variation", "--c-sound"],
+  perf:      ["Performance", "--c-perf"],
+  cv:        ["CV sequencer", "--c-cv"],
+  lfo:       ["LFOs", "--c-lfo"],
+  io:        ["Inputs / outputs", "--c-io"],
+};
+
+const FREE = ["io", "Free", "", "Not used by this configuration."];
+const INACTIVE = null;
+
+// Step number of each step button (B2 and B3 together form rows of 4)
+const STEP = {
+  "B2.1": 1, "B2.2": 2, "B3.1": 3, "B3.2": 4,
+  "B2.3": 5, "B2.4": 6, "B3.3": 7, "B3.4": 8,
+  "B2.5": 9, "B2.6": 10, "B3.5": 11, "B3.6": 12,
+  "B2.7": 13, "B2.8": 14, "B3.7": 15, "B3.8": 16,
+};
+function step(id) {
+  return ["step", "Step " + STEP[id], "Press",
+    "Turns step " + STEP[id] + " of the selected track on or off. The LED shows the active steps.",
+    "Hold B5.6 while pressing to edit accents, hold B5.7 to set the track length to " + STEP[id] + " steps."];
+}
+
+function track(name, n) {
+  return {
+    select: { p1: ["select", name, "Press",
+                  "Selects the " + name + " track for editing. The step buttons and LEDs then show this track."],
+              p2: INACTIVE },
+    mute: { all: ["mute", name + " mute", "Press (toggle)",
+                  "First press mutes " + name + " immediately. Second press brings it back on the next bar.",
+                  "LED lit = " + name + " is silent. Works on both pages."] },
+    activity: { all: ["sound", name + " activity", "Turn",
+                  "Density of the " + name + " pattern: left = fewer beats, right = more beats."] },
+    variation: { all: ["sound", name + " variation", "Turn",
+                  "Amount of random variation in the " + name + " pattern. At zero, only the programmed steps play.",
+                  "How often the variation repeats is set by P1.2 (Freeze/chaos)."] },
+  };
+}
+const KICK = track("Kick"), SNARE = track("Snare"), HIHAT = track("HiHat"), CLAP = track("Clap");
+
+const MODULES = [
+  {
+    title: "Master", sub: "Inputs / outputs", kind: "master", group: "jacks",
+    controls: [
+      { id: "I1", type: "jack", all: ["clock", "Clock in", "Patch",
+          "External 16th-note clock (4 pulses per quarter note). When nothing is patched, the internal clock (P1.1) is used.",
+          "Run/Stop (B5.4) still works with an external clock."] },
+      { id: "O1", type: "jack", all: ["clock", "Clock out", "Output", "Master 16th-note clock, with swing."] },
+      { id: "I2", type: "jack", all: FREE },
+      { id: "O2", type: "jack", all: ["cv", "CV out", "Output", "Pitch CV of the CV sequencer (2V range, quantized to a scale)."] },
+      { id: "I3", type: "jack", all: FREE },
+      { id: "O3", type: "jack", all: ["clock", "Quarter", "Output", "Quarter-note clock, without swing. Good for delays and other sequencers."] },
+      { id: "I4", type: "jack", all: FREE },
+      { id: "O4", type: "jack", all: ["clock", "Bar", "Output", "One trigger at the start of every bar (16 steps).",
+          "Use it to restart long envelopes, samplers or other sequencers on the 1."] },
+      { id: "I5", type: "jack", all: ["clock", "Reset in", "Patch", "Reset input: all tracks restart on step 1."] },
+      { id: "O5", type: "jack", all: ["clock", "Reset out", "Output", "Reset from I5 or when Run is pressed. Patch it to the other sequencers of the rack."] },
+      { id: "I6", type: "jack", all: FREE },
+      { id: "O6", type: "jack", all: ["cv", "Gate out", "Output", "Gate of the CV sequencer."] },
+      { id: "I7", type: "jack", all: FREE },
+      { id: "O7", type: "jack", all: ["lfo", "LFO 1", "Output", "Sine LFO synced to the bar. Length on P2.1, depth on P3.1.",
+          "Patch it to a filter cutoff for slow evolutions over 8 to 32 bars."] },
+      { id: "I8", type: "jack", all: FREE },
+      { id: "O8", type: "jack", all: ["lfo", "LFO 2", "Output", "Triangle LFO synced to the bar. Length on P2.2, depth on P3.2."] },
+    ],
+  },
+  {
+    title: "G8", sub: "Gates", kind: "g8", group: "jacks",
+    controls: [
+      { id: "G1.1", type: "jack", all: ["io", "Kick", "Output", "Kick trigger."] },
+      { id: "G1.5", type: "jack", all: ["io", "Kick acc.", "Output", "High while an accented Kick step plays. Patch to a VCA, decay or level input."] },
+      { id: "G1.2", type: "jack", all: ["io", "Snare", "Output", "Snare trigger."] },
+      { id: "G1.6", type: "jack", all: ["io", "Snare acc.", "Output", "High while an accented Snare step plays."] },
+      { id: "G1.3", type: "jack", all: ["io", "HiHat", "Output", "HiHat trigger."] },
+      { id: "G1.7", type: "jack", all: ["io", "HiHat acc.", "Output", "High while an accented HiHat step plays.",
+          "Accents on the hi-hats are the heart of a house groove."] },
+      { id: "G1.4", type: "jack", all: ["io", "Clap", "Output", "Clap trigger."] },
+      { id: "G1.8", type: "jack", all: ["io", "Clap acc.", "Output", "High while an accented Clap step plays."] },
+    ],
+  },
+  {
+    title: "P10", sub: "Controller 1", kind: "p10",
+    controls: [
+      { id: "P1.1", type: "pot", all: ["clock", "Tempo", "Turn", "Internal clock speed. Ignored when a clock is patched into I1."] },
+      { id: "P1.2", type: "pot", all: ["perf", "Freeze / chaos", "Turn",
+          "How often the random part of all patterns repeats. Right = patterns loop (frozen). Left = always new.",
+          "Only audible when the variation pots are not at zero."] },
+      { id: "P1.3", type: "pot", ...KICK.activity },
+      { id: "P1.4", type: "pot", ...KICK.variation },
+      { id: "P1.5", type: "pot", ...SNARE.activity },
+      { id: "P1.6", type: "pot", ...SNARE.variation },
+      { id: "P1.7", type: "pot", ...HIHAT.activity },
+      { id: "P1.8", type: "pot", ...HIHAT.variation },
+      { id: "P1.9", type: "pot", ...CLAP.activity },
+      { id: "P1.10", type: "pot", ...CLAP.variation },
+    ],
+  },
+  {
+    title: "P2B8", sub: "Controller 2", kind: "p2b8",
+    controls: [
+      { id: "P2.1", type: "pot", all: ["lfo", "LFO 1 length", "Turn", "Length of LFO 1 (O7): 1, 2, 4, 8, 16 or 32 bars."] },
+      { id: "P2.2", type: "pot", all: ["lfo", "LFO 2 length", "Turn", "Length of LFO 2 (O8): 1, 2, 4, 8, 16 or 32 bars."] },
+      { id: "B2.1", type: "btn", p1: step("B2.1"), p2: ["cv", "Lucky notes", "Press",
+          "Gives new random notes to half of the CV sequencer steps. Strength on P5.2.",
+          "Save the groove first (B5.8 long press on Page 1) so you can go back."] },
+      { id: "B2.2", type: "btn", p1: step("B2.2"), p2: ["cv", "Lucky gates", "Press",
+          "Turns the gates of half of the steps on or off at random. P5.2 sets how many are on."] },
+      { id: "B2.3", type: "btn", p1: step("B2.3"), p2: ["cv", "Lucky ratchets", "Press",
+          "Gives random ratchets (repeated notes) to half of the steps. P5.2 sets the maximum."] },
+      { id: "B2.4", type: "btn", p1: step("B2.4"), p2: INACTIVE },
+      { id: "B2.5", type: "btn", p1: step("B2.5"), p2: INACTIVE },
+      { id: "B2.6", type: "btn", p1: step("B2.6"), p2: INACTIVE },
+      { id: "B2.7", type: "btn", p1: step("B2.7"), p2: INACTIVE },
+      { id: "B2.8", type: "btn", p1: step("B2.8"), p2: INACTIVE },
+    ],
+  },
+  {
+    title: "P2B8", sub: "Controller 3", kind: "p2b8",
+    controls: [
+      { id: "P3.1", type: "pot", all: ["lfo", "LFO 1 depth", "Turn", "Output level of LFO 1 (O7), from 0 to 10V."] },
+      { id: "P3.2", type: "pot", all: ["lfo", "LFO 2 depth", "Turn", "Output level of LFO 2 (O8), from 0 to 10V."] },
+      ...["B3.1", "B3.2", "B3.3", "B3.4", "B3.5", "B3.6", "B3.7", "B3.8"].map(
+        (id) => ({ id, type: "btn", p1: step(id), p2: INACTIVE })),
+    ],
+  },
+  {
+    title: "P2B8", sub: "Controller 4 · Tracks", kind: "p2b8",
+    controls: [
+      { id: "P4.1", type: "pot", all: ["clock", "Swing", "Turn",
+          "Delays every second 16th note. Fully left = straight.",
+          "If the external clock already swings, keep this fully left."] },
+      { id: "P4.2", type: "pot", all: FREE },
+      { id: "B4.1", type: "btn", ...KICK.select },
+      { id: "B4.2", type: "btn", ...KICK.mute },
+      { id: "B4.3", type: "btn", ...SNARE.select },
+      { id: "B4.4", type: "btn", ...SNARE.mute },
+      { id: "B4.5", type: "btn", ...HIHAT.select },
+      { id: "B4.6", type: "btn", ...HIHAT.mute },
+      { id: "B4.7", type: "btn", ...CLAP.select },
+      { id: "B4.8", type: "btn", ...CLAP.mute },
+    ],
+  },
+  {
+    title: "P2B8", sub: "Controller 5 · Transport", kind: "p2b8",
+    controls: [
+      { id: "P5.1", type: "pot", p1: INACTIVE, p2: ["cv", "Step count", "Turn", "Number of steps of the CV sequencer (1 to 8)."] },
+      { id: "P5.2", type: "pot", all: ["cv", "Lucky amount", "Turn", "Strength of the lucky buttons (B2.1-B2.3 on Page 2). Left = subtle, right = strong."] },
+      { id: "B5.1", type: "btn", all: ["page", "Page Drums", "Press", "Shows Page 1: drum sequencer."] },
+      { id: "B5.2", type: "btn", all: ["page", "Page CV", "Press", "Shows Page 2: CV sequencer."] },
+      { id: "B5.3", type: "btn", all: ["mute", "Drop", "Press (toggle)",
+          "Mutes all drums immediately. Press again: drums return on the next bar.",
+          "Each track keeps its own mute state. LED lit while drums are silent."] },
+      { id: "B5.4", type: "btn", all: ["transport", "Run / Stop", "Press (toggle)",
+          "Starts and stops the clock. Each start sends a reset: everything restarts on beat 1.",
+          "The LED blinks on quarter notes while running."] },
+      { id: "B5.5", type: "btn",
+        p1: ["perf", "Fill", "Hold", "Adds fills to Snare, HiHat and Clap (plus a few HiHat rolls) while held. The Kick is not affected."],
+        p2: ["cv", "Mode pitch", "Press", "The faders edit the pitch of each step."] },
+      { id: "B5.6", type: "btn",
+        p1: ["perf", "Accent edit", "Hold + steps", "While held, the step buttons turn accents on or off for the selected track."],
+        p2: ["cv", "Mode random", "Press", "The faders edit the amount of random CV of each step."] },
+      { id: "B5.7", type: "btn",
+        p1: ["perf", "Length edit", "Hold + step N", "While held, press step button N to set the length of the selected track to N steps.",
+             "Try HiHat on 7 steps against a Kick on 16: hypnotic polymeter."],
+        p2: ["cv", "Steps 1-4", "Press", "The faders show and edit steps 1 to 4."] },
+      { id: "B5.8", type: "btn",
+        p1: ["perf", "Groove", "Short / long press",
+             "Long press (1.5 s): save the current groove. Short press: recall it.",
+             "Stores steps, accents, lengths and random seed of all tracks, plus the CV sequence."],
+        p2: ["cv", "Steps 5-8", "Press", "The faders show and edit steps 5 to 8."] },
+    ],
+  },
+  {
+    title: "M4", sub: "Motor faders", kind: "m4",
+    controls: [
+      ...[1, 2, 3, 4].map((n) => ({ id: "Fader " + n, type: "fader", p1: INACTIVE,
+        p2: ["cv", "Step value", "Move", "Value of the step under this fader. What it edits depends on B5.5/B5.6 (pitch or random); which steps depends on B5.7/B5.8.",
+             "The CV sequencer keeps playing on Page 1."] })),
+      ...[1, 2, 3, 4].map((n) => ({ id: "Touch " + n, type: "btn", p1: INACTIVE,
+        p2: ["cv", "Step gate", "Touch", "Turns the gate of the step under this fader on or off."] })),
+    ],
+  },
+];
+
+/* ==============================================================
+   RENDERING – no need to edit below this line.
+   ============================================================== */
+
+let page = 1;            // current Droid page (1 or 2)
+let current = null;      // selected control id
+let filter = null;       // highlighted category
+
+const racks = document.getElementById("racks");
+const detail = document.getElementById("detail");
+const legend = document.getElementById("legend");
+const RACKS = {
+  controls: document.getElementById("rack-controls"),
+  jacks: document.getElementById("rack-jacks"),
+};
+
+const CLOSE_ICON = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">' +
+  '<path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+// Return the description of a control for the current page
+function describe(ctl) {
+  if ("all" in ctl) return ctl.all;
+  return page === 1 ? ctl.p1 : ctl.p2;
+}
+
+function findControl(id) {
+  for (const m of MODULES) for (const c of m.controls) if (c.id === id) return c;
+  return null;
+}
+
+function catColor(cat) {
+  return `var(${CATEGORIES[cat][1]})`;
+}
+
+/* Panel geometry from the DROID Forge (github.com/Zarkuun/droidforge),
+   as transcribed in github.com/vyger/voidbot (plugin/src/Layout.hpp).
+   Positions in HP (1 HP = 5.08 mm), origin top-left.
+   pos(id) returns [x, y, size, label width]. */
+const LAYOUT = {
+  master: { hp: 8, leds: grid(4, 4, 1.35, 1.775, 5.88), pos(id) {
+    const n = Number(id.slice(1)) - 1, col = n % 4, row = Math.floor(n / 4);
+    const y = (id[0] === "I" ? 14.47 : 19.57) + row * 2.55;
+    return [col * 2 + 0.98, y, 1.1, 2.0];
+  } },
+  g8: { hp: 4, leds: grid(2, 4, 1.15, 1.775, 5.88), pos(id) {
+    const n = Number(id.split(".")[1]) - 1, col = n % 2, row = Math.floor(n / 2);
+    return [col * 2 + 0.98, row * 2.55 + 14.47, 1.1, 2.0];
+  } },
+  p10: { hp: 5, pos(id) {
+    const n = Number(id.split(".")[1]);
+    if (n <= 2) return [2.5, 4.91 * (n - 1) + 3.5, 2.8, 4.6];
+    const col = (n - 3) % 2, row = Math.floor((n - 3) / 2);
+    return [col * 2.42 + 1.3, row * 2.94 + 12.93, 1.35, 2.4];
+  } },
+  p2b8: { hp: 5, pos(id) {
+    const n = Number(id.split(".")[1]);
+    if (id[0] === "P") return [2.5, 4.91 * (n - 1) + 3.5, 2.8, 4.6];
+    const col = (n - 1) % 2, row = Math.floor((n - 1) / 2);
+    return [col * 2.5 + 1.27, row * 2.97 + 13.43, 1.75, 2.45];
+  } },
+  m4: { hp: 14, pos(id) {
+    const n = Number(id.split(" ")[1]);
+    const x = 3.498 * (n - 1) + 1.83;
+    if (id.startsWith("Fader")) return [x - 0.08, 12.6, 0, 3.3];
+    return [x, 22.94, 1.6, 3.3];
+  } },
+};
+
+// Positions of a decorative LED matrix
+function grid(cols, rows, x0, step, y0) {
+  const out = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      out.push([x0 + c * step, y0 + r * step + (r >= 2 ? 0.37 : 0)]);
+  return out;
+}
+
+function renderRack() {
+  RACKS.controls.innerHTML = "";
+  RACKS.jacks.innerHTML = "";
+  for (const m of MODULES) {
+    const L = LAYOUT[m.kind];
+    const fig = document.createElement("figure");
+    fig.className = "module";
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.style.setProperty("--w", L.hp);
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", `${m.title} ${m.sub}`);
+    if (L.leds) {
+      panel.insertAdjacentHTML("beforeend", `<span class="panel-name" aria-hidden="true">${m.title}</span>`);
+      for (const [x, y] of L.leds) {
+        panel.insertAdjacentHTML("beforeend",
+          `<span class="led" aria-hidden="true" style="left:calc(var(--hp)*${x});top:calc(var(--hp)*${y + 0.6})"></span>`);
+      }
+    }
+    for (const c of m.controls) {
+      const d = describe(c);
+      const used = d && d !== FREE;
+      const [x, y, size, lw] = L.pos(c.id);
+      const big = c.type === "pot" && size > 2;
+      const kind = c.id.startsWith("Touch") ? "touch" : c.type;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `ctl ${kind}` + (big ? " big" : "") + (used ? "" : " off");
+      b.dataset.id = c.id;
+      b.style.cssText = `left:calc(var(--hp)*${x});top:calc(var(--hp)*${y});--s:${size};--lw:${lw}`;
+      b.style.setProperty("--cat", used ? catColor(d[0]) : "var(--c-off)");
+      if (filter && used && d[0] === filter) b.classList.add("match");
+      if (c.id === current) b.setAttribute("aria-current", "true");
+      const label = d ? d[1] : "—";
+      const short = c.id.replace("Fader ", "").replace("Touch ", "");
+      b.setAttribute("aria-label", `${c.id}: ${d ? d[1] : "not used on this page"}`);
+      b.innerHTML = `<span class="shape">${c.type === "fader" ? "" : short}</span>` +
+        (c.type === "fader" ? `<span class="cap"></span>` : "") +
+        `<span class="label">${label}</span>`;
+      b.addEventListener("click", () => select(c.id));
+      b.addEventListener("mouseenter", () => show(c.id));
+      b.addEventListener("focus", () => show(c.id));
+      panel.appendChild(b);
+    }
+    fig.appendChild(panel);
+    fig.insertAdjacentHTML("beforeend", `<figcaption><b>${m.title}</b>${m.sub}</figcaption>`);
+    RACKS[m.group || "controls"].appendChild(fig);
+  }
+  racks.classList.toggle("filtering", !!filter);
+}
+
+// Panel shown before any control is selected
+function showIntro() {
+  detail.style.setProperty("--cat", "var(--c-off)");
+  detail.innerHTML = `
+    <div class="intro-block">
+      <h3>Pick a control</h3>
+      <p class="intro">Hover or click any button, pot or jack on the panels to see what it does on the current page.</p>
+      <button type="button" class="start" data-go="B5.4">Start with Run / Stop</button>
+    </div>`;
+  detail.querySelector(".start").addEventListener("click", () => select("B5.4"));
+}
+
+// What the control does on the other page (for controls that change role)
+function otherPage(c) {
+  if ("all" in c) return "";
+  const other = page === 1 ? c.p2 : c.p1;
+  return `<p class="other">On Page ${page === 1 ? 2 : 1}: ${other ? other[1] : "not used"}</p>`;
+}
+
+// Show a control in the detail panel
+function show(id) {
+  const c = findControl(id);
+  const d = describe(c);
+  const close = `<button type="button" class="close" aria-label="Close">${CLOSE_ICON}</button>`;
+  if (!d) {
+    detail.style.setProperty("--cat", "var(--c-off)");
+    detail.innerHTML = `${close}<h3>Not used on Page ${page}</h3>
+      <div class="meta"><span><code>${c.id}</code></span></div>
+      ${otherPage(c)}`;
+  } else {
+    const [cat, label, how, text, tip] = d;
+    const used = d !== FREE;
+    detail.style.setProperty("--cat", used ? catColor(cat) : "var(--c-off)");
+    detail.innerHTML = `${close}
+      <h3>${label}</h3>
+      <div class="meta">
+        <span><code>${c.id}</code></span>
+        ${used ? `<span><span class="dot"></span>${CATEGORIES[cat][0]}</span>` : ""}
+        ${how ? `<span class="how">${how}</span>` : ""}
+      </div>
+      <p>${text}</p>
+      ${tip ? `<p class="tip">${tip}</p>` : ""}
+      ${otherPage(c)}`;
+  }
+  detail.querySelector(".close").addEventListener("click", closeDetail);
+}
+
+// Click keeps the selection; hover only previews it
+function select(id) {
+  current = id;
+  renderRack();
+  show(id);
+  detail.classList.add("open");
+}
+
+function closeDetail() {
+  detail.classList.remove("open");
+  const id = current;
+  current = null;
+  renderRack();
+  if (id) RACKS.controls.parentElement.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && detail.classList.contains("open")) closeDetail();
+});
+
+function renderLegend() {
+  legend.innerHTML = "";
+  for (const [key, [name, color]] of Object.entries(CATEGORIES)) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.setProperty("--cat", `var(${color})`);
+    b.setAttribute("aria-pressed", String(filter === key));
+    b.innerHTML = `<span class="dot"></span>${name}`;
+    b.addEventListener("click", () => {
+      filter = filter === key ? null : key;
+      renderLegend();
+      renderRack();
+    });
+    li.appendChild(b);
+    legend.appendChild(li);
+  }
+}
+
+// Page switch
+document.querySelectorAll(".pages button").forEach((b) => {
+  b.addEventListener("click", () => {
+    page = Number(b.dataset.page);
+    document.querySelectorAll(".pages button").forEach((x) =>
+      x.setAttribute("aria-pressed", String(x === b)));
+    renderRack();
+    if (current) show(current);
+  });
+});
+
+// When the pointer leaves the panels, go back to the clicked control
+racks.addEventListener("mouseleave", () => { if (current) show(current); else showIntro(); });
+
+// Keep the detail panel below the sticky toolbar (its height changes when it wraps)
+const toolbar = document.querySelector(".toolbar");
+function syncToolbarHeight() {
+  document.documentElement.style.setProperty("--toolbar-h", toolbar.offsetHeight + "px");
+}
+window.addEventListener("resize", syncToolbarHeight);
+
+renderLegend();
+renderRack();
+showIntro();
+syncToolbarHeight();
+</script>
+</body>
+</html>

@@ -110,48 +110,108 @@
 
   .group-title { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
   .rack + .group-title { margin-top: 28px; }
-  .rack { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 
-  /* A module front panel */
-  .module {
-    background: var(--panel); color: var(--panel-text);
-    border: 1px solid var(--panel-edge); border-radius: 6px;
-    padding: 10px 8px 12px; display: flex; flex-direction: column; gap: 8px;
-    box-shadow: 0 2px 0 var(--panel-edge);
+  /* Panels are drawn to scale: 1 HP (5.08 mm) = var(--hp) pixels,
+     a 3U panel is 25.3 HP tall. Control positions come from the
+     DROID Forge panel geometry. */
+  .racks { --hp: 25px; min-width: 0; }
+  @media (max-width: 700px) { .racks { --hp: 22px; } }
+  .rack {
+    display: flex; gap: 8px; align-items: flex-start;
+    overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin;
   }
-  .module h3 {
-    margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--panel-muted); text-align: center;
-  }
-  .module h3 b { display: block; color: var(--panel-text); font-size: 0.8rem; letter-spacing: 0.04em; }
-  .grid { display: grid; gap: 6px; }
-  .cols-2 { grid-template-columns: repeat(2, 1fr); }
-  .cols-4 { grid-template-columns: repeat(4, 1fr); }
 
-  /* A control (pot, button, jack, fader) */
+  .module { flex: none; margin: 0; }
+  .panel {
+    position: relative;
+    width: calc(var(--hp) * var(--w));
+    height: calc(var(--hp) * 25.3);
+    background: linear-gradient(180deg, #34353a, var(--panel) 18%);
+    border: 1px solid var(--panel-edge); border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    color: var(--panel-text);
+  }
+  /* Mounting holes */
+  .panel::before, .panel::after {
+    content: ""; position: absolute; left: calc(var(--hp) * 0.75);
+    width: calc(var(--hp) * 0.35); height: calc(var(--hp) * 0.35);
+    border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4);
+  }
+  .panel::before { top: calc(var(--hp) * 0.3); }
+  .panel::after { bottom: calc(var(--hp) * 0.3); }
+  .module figcaption { margin-top: 6px; font-size: 0.75rem; line-height: 1.3; color: var(--muted); text-align: center; }
+  .module figcaption b { display: block; color: var(--text); font-size: 0.8rem; }
+
+  /* Decorative LED matrix (Master, G8) */
+  .led {
+    position: absolute; width: calc(var(--hp) * 0.9); height: calc(var(--hp) * 0.9);
+    transform: translate(-50%, -50%); border-radius: 2px;
+    background: #17181b; box-shadow: inset 0 0 0 1px #45464c;
+  }
+  .panel-name {
+    position: absolute; left: 0; right: 0; top: calc(var(--hp) * 1.2);
+    text-align: center; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; color: var(--panel-muted);
+  }
+
+  /* A control, centered on its real position */
   .ctl {
     --cat: var(--c-off);
-    font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 4px 2px; border-radius: 6px; width: 76px;
-    transition: background-color 120ms ease-out, opacity 160ms ease-out;
+    position: absolute; transform: translate(-50%, -50%);
+    width: calc(var(--hp) * var(--s)); height: calc(var(--hp) * var(--s));
+    font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer;
+    transition: opacity 160ms ease-out;
   }
-  .ctl:hover { background: rgba(255, 255, 255, 0.06); }
-  .ctl:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .ctl .shape {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    border: 3px solid var(--cat); transition: transform 80ms ease-out, box-shadow 120ms ease-out;
+    font-size: 0.62rem; font-weight: 600; color: var(--panel-muted); font-variant-numeric: tabular-nums;
+  }
+  .ctl:hover .shape { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); }
+  .ctl[aria-current="true"] .shape { box-shadow: 0 0 0 3px var(--panel-text); }
+  .ctl:focus-visible { outline: none; }
+  .ctl:focus-visible .shape { box-shadow: 0 0 0 3px var(--focus); }
   .ctl:active .shape { transform: scale(0.94); }
-  .ctl .shape { transition: transform 80ms ease-out; }
-  .ctl[aria-current="true"] { background: rgba(255, 255, 255, 0.12); }
-  .ctl .shape { flex: none; border: 3px solid var(--cat); }
-  .ctl.pot .shape { width: 34px; height: 34px; border-radius: 50%; background: #3a3b40; position: relative; }
-  .ctl.pot .shape::after { content: ""; position: absolute; left: 50%; top: 3px; width: 2px; height: 10px; background: var(--panel-text); transform: translateX(-50%); }
-  .ctl.btn .shape { width: 30px; height: 30px; border-radius: 5px; background: color-mix(in srgb, var(--cat) 25%, #2f3034); }
-  .ctl.jack .shape { width: 22px; height: 22px; border-radius: 50%; background: #111; box-shadow: inset 0 0 0 4px #777; }
-  .ctl.fader .shape { width: 14px; height: 70px; border-radius: 3px; background: #111; position: relative; border-width: 2px; }
-  .ctl.fader .shape::after { content: ""; position: absolute; left: -9px; right: -9px; top: 26px; height: 12px; border-radius: 2px; background: var(--cat); }
-  .ctl .id { font-size: 0.68rem; color: var(--panel-muted); font-variant-numeric: tabular-nums; }
-  .ctl .label { font-size: 0.72rem; font-weight: 600; line-height: 1.15; text-align: center; min-height: 2.3em; }
+
+  .ctl.pot .shape { border-radius: 50%; background: radial-gradient(circle at 50% 35%, #4a4b51, #2a2b2f 70%); }
+  .ctl.pot .shape::before {
+    content: ""; position: absolute; left: 50%; top: 8%; width: 2px; height: 26%;
+    background: var(--panel-text); transform: translateX(-50%); border-radius: 1px;
+  }
+  .ctl.pot.big .shape { border-width: 4px; }
+  .ctl.pot:not(.big) .shape::before { display: none; }
+  .ctl.pot:not(.big) .shape { font-size: 0.55rem; }
+  .ctl.btn .shape { border-radius: 6px; background: color-mix(in srgb, var(--cat) 22%, #2c2d31); color: var(--panel-text); }
+  .ctl.jack .shape { border-radius: 50%; background: #0d0d0f; border-width: 2px; box-shadow: inset 0 0 0 3px #6f7077; color: #c9c9cf; font-size: 0.55rem; }
+  .ctl.jack:hover .shape { box-shadow: inset 0 0 0 3px #6f7077, 0 0 0 3px rgba(255, 255, 255, 0.18); }
+  .ctl.jack[aria-current="true"] .shape { box-shadow: inset 0 0 0 3px #6f7077, 0 0 0 3px var(--panel-text); }
+  .ctl.touch .shape { border-radius: 6px; background: color-mix(in srgb, var(--cat) 22%, #2c2d31); color: var(--panel-text); }
+
+  /* Motor fader: long slot with a cap */
+  .ctl.fader { width: calc(var(--hp) * 2.3); height: calc(var(--hp) * 15.2); }
+  .ctl.fader .shape, .ctl.fader:hover .shape, .ctl.fader[aria-current="true"] .shape, .ctl.fader:focus-visible .shape { border: 0; background: transparent; box-shadow: none; }
+  .ctl.fader .shape::before {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: calc(var(--hp) * 0.32);
+    transform: translateX(-50%); background: #0d0d0f; border-radius: 3px; box-shadow: 0 0 0 1px #45464c;
+  }
+  .ctl.fader .cap {
+    position: absolute; left: 0; right: 0; top: 38%; height: calc(var(--hp) * 2.2);
+    border-radius: 4px; background: linear-gradient(180deg, #e8e8ec, #b9b9c0);
+    border: 3px solid var(--cat); transition: box-shadow 120ms ease-out;
+  }
+  .ctl.fader:hover .cap { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); }
+  .ctl.fader[aria-current="true"] .cap { box-shadow: 0 0 0 3px var(--panel-text); }
+  .ctl.fader:focus-visible .cap { box-shadow: 0 0 0 3px var(--focus); }
+
+  /* Label chip above each control, like the DROID Forge */
+  .ctl .label {
+    position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%);
+    width: calc(var(--hp) * var(--lw, 2.4));
+    font-size: 0.62rem; font-weight: 600; line-height: 1.12; text-align: center;
+    color: var(--panel-text); pointer-events: none;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .ctl.off .label { color: var(--panel-muted); font-weight: 400; }
-  .racks.filtering .ctl:not(.match) { opacity: 0.22; }
+  .racks.filtering .ctl:not(.match) { opacity: 0.2; }
 
 
   /* ---------- Detail panel ---------- */
@@ -203,7 +263,7 @@
 <body>
 <div class="wrap">
   <h1>Droid Emmoder – Control Map</h1>
-  <p class="lede">Click or hover any button, pot or jack to see what it does. Switch between Page&nbsp;1 (Drums) and Page&nbsp;2 (CV sequencer): the labels change with the page, exactly like on the hardware. Modules are drawn schematically.</p>
+  <p class="lede">Click or hover any button, pot or jack to see what it does. Switch between Page&nbsp;1 (Drums) and Page&nbsp;2 (CV sequencer): the labels change with the page, exactly like on the hardware. Panels are drawn to scale, with every control at its real position.</p>
 
   <div class="toolbar">
     <div class="pages" role="group" aria-label="Droid page">
@@ -272,6 +332,7 @@
    Each control has:
      id    : Droid register (e.g. "B5.5")
      type  : "pot", "btn", "jack" or "fader"
+     (the position on the panel is computed from the id, see LAYOUT)
      all   : description used on both pages, or
      p1/p2 : one description per page.
    A description is:
@@ -328,7 +389,7 @@ const KICK = track("Kick"), SNARE = track("Snare"), HIHAT = track("HiHat"), CLAP
 
 const MODULES = [
   {
-    title: "Master", sub: "Inputs / outputs", cols: 2, group: "jacks",
+    title: "Master", sub: "Inputs / outputs", kind: "master", group: "jacks",
     controls: [
       { id: "I1", type: "jack", all: ["clock", "Clock in", "Patch",
           "External 16th-note clock (4 pulses per quarter note). When nothing is patched, the internal clock (P1.1) is used.",
@@ -353,7 +414,7 @@ const MODULES = [
     ],
   },
   {
-    title: "G8", sub: "Gates", cols: 2, group: "jacks",
+    title: "G8", sub: "Gates", kind: "g8", group: "jacks",
     controls: [
       { id: "G1.1", type: "jack", all: ["io", "Kick", "Output", "Kick trigger."] },
       { id: "G1.5", type: "jack", all: ["io", "Kick acc.", "Output", "High while an accented Kick step plays. Patch to a VCA, decay or level input."] },
@@ -367,7 +428,7 @@ const MODULES = [
     ],
   },
   {
-    title: "P10", sub: "Controller 1", cols: 2,
+    title: "P10", sub: "Controller 1", kind: "p10",
     controls: [
       { id: "P1.1", type: "pot", all: ["clock", "Tempo", "Turn", "Internal clock speed. Ignored when a clock is patched into I1."] },
       { id: "P1.2", type: "pot", all: ["perf", "Freeze / chaos", "Turn",
@@ -384,7 +445,7 @@ const MODULES = [
     ],
   },
   {
-    title: "P2B8", sub: "Controller 2", cols: 2,
+    title: "P2B8", sub: "Controller 2", kind: "p2b8",
     controls: [
       { id: "P2.1", type: "pot", all: ["lfo", "LFO 1 length", "Turn", "Length of LFO 1 (O7): 1, 2, 4, 8, 16 or 32 bars."] },
       { id: "P2.2", type: "pot", all: ["lfo", "LFO 2 length", "Turn", "Length of LFO 2 (O8): 1, 2, 4, 8, 16 or 32 bars."] },
@@ -403,7 +464,7 @@ const MODULES = [
     ],
   },
   {
-    title: "P2B8", sub: "Controller 3", cols: 2,
+    title: "P2B8", sub: "Controller 3", kind: "p2b8",
     controls: [
       { id: "P3.1", type: "pot", all: ["lfo", "LFO 1 depth", "Turn", "Output level of LFO 1 (O7), from 0 to 10V."] },
       { id: "P3.2", type: "pot", all: ["lfo", "LFO 2 depth", "Turn", "Output level of LFO 2 (O8), from 0 to 10V."] },
@@ -412,7 +473,7 @@ const MODULES = [
     ],
   },
   {
-    title: "P2B8", sub: "Controller 4 · Tracks", cols: 2,
+    title: "P2B8", sub: "Controller 4 · Tracks", kind: "p2b8",
     controls: [
       { id: "P4.1", type: "pot", all: ["clock", "Swing", "Turn",
           "Delays every second 16th note. Fully left = straight.",
@@ -429,7 +490,7 @@ const MODULES = [
     ],
   },
   {
-    title: "P2B8", sub: "Controller 5 · Transport", cols: 2,
+    title: "P2B8", sub: "Controller 5 · Transport", kind: "p2b8",
     controls: [
       { id: "P5.1", type: "pot", p1: INACTIVE, p2: ["cv", "Step count", "Turn", "Number of steps of the CV sequencer (1 to 8)."] },
       { id: "P5.2", type: "pot", all: ["cv", "Lucky amount", "Turn", "Strength of the lucky buttons (B2.1-B2.3 on Page 2). Left = subtle, right = strong."] },
@@ -459,7 +520,7 @@ const MODULES = [
     ],
   },
   {
-    title: "M4", sub: "Motor faders", cols: 4,
+    title: "M4", sub: "Motor faders", kind: "m4",
     controls: [
       ...[1, 2, 3, 4].map((n) => ({ id: "Fader " + n, type: "fader", p1: INACTIVE,
         p2: ["cv", "Step value", "Move", "Value of the step under this fader. What it edits depends on B5.5/B5.6 (pitch or random); which steps depends on B5.7/B5.8.",
@@ -504,36 +565,96 @@ function catColor(cat) {
   return `var(${CATEGORIES[cat][1]})`;
 }
 
+/* Panel geometry from the DROID Forge (github.com/Zarkuun/droidforge),
+   as transcribed in github.com/vyger/voidbot (plugin/src/Layout.hpp).
+   Positions in HP (1 HP = 5.08 mm), origin top-left.
+   pos(id) returns [x, y, size, label width]. */
+const LAYOUT = {
+  master: { hp: 8, leds: grid(4, 4, 1.35, 1.775, 5.88), pos(id) {
+    const n = Number(id.slice(1)) - 1, col = n % 4, row = Math.floor(n / 4);
+    const y = (id[0] === "I" ? 14.47 : 19.57) + row * 2.55;
+    return [col * 2 + 0.98, y, 1.1, 2.0];
+  } },
+  g8: { hp: 4, leds: grid(2, 4, 1.15, 1.775, 5.88), pos(id) {
+    const n = Number(id.split(".")[1]) - 1, col = n % 2, row = Math.floor(n / 2);
+    return [col * 2 + 0.98, row * 2.55 + 14.47, 1.1, 2.0];
+  } },
+  p10: { hp: 5, pos(id) {
+    const n = Number(id.split(".")[1]);
+    if (n <= 2) return [2.5, 4.91 * (n - 1) + 3.5, 2.8, 4.6];
+    const col = (n - 3) % 2, row = Math.floor((n - 3) / 2);
+    return [col * 2.42 + 1.3, row * 2.94 + 12.93, 1.35, 2.4];
+  } },
+  p2b8: { hp: 5, pos(id) {
+    const n = Number(id.split(".")[1]);
+    if (id[0] === "P") return [2.5, 4.91 * (n - 1) + 3.5, 2.8, 4.6];
+    const col = (n - 1) % 2, row = Math.floor((n - 1) / 2);
+    return [col * 2.5 + 1.27, row * 2.97 + 13.43, 1.75, 2.45];
+  } },
+  m4: { hp: 14, pos(id) {
+    const n = Number(id.split(" ")[1]);
+    const x = 3.498 * (n - 1) + 1.83;
+    if (id.startsWith("Fader")) return [x - 0.08, 12.6, 0, 3.3];
+    return [x, 22.94, 1.6, 3.3];
+  } },
+};
+
+// Positions of a decorative LED matrix
+function grid(cols, rows, x0, step, y0) {
+  const out = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      out.push([x0 + c * step, y0 + r * step + (r >= 2 ? 0.37 : 0)]);
+  return out;
+}
+
 function renderRack() {
   RACKS.controls.innerHTML = "";
   RACKS.jacks.innerHTML = "";
   for (const m of MODULES) {
-    const el = document.createElement("section");
-    el.className = "module";
-    el.setAttribute("aria-label", `${m.title} ${m.sub}`);
-    el.innerHTML = `<h3><b>${m.title}</b>${m.sub}</h3>`;
-    const grid = document.createElement("div");
-    grid.className = `grid cols-${m.cols}`;
+    const L = LAYOUT[m.kind];
+    const fig = document.createElement("figure");
+    fig.className = "module";
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.style.setProperty("--w", L.hp);
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", `${m.title} ${m.sub}`);
+    if (L.leds) {
+      panel.insertAdjacentHTML("beforeend", `<span class="panel-name" aria-hidden="true">${m.title}</span>`);
+      for (const [x, y] of L.leds) {
+        panel.insertAdjacentHTML("beforeend",
+          `<span class="led" aria-hidden="true" style="left:calc(var(--hp)*${x});top:calc(var(--hp)*${y + 0.6})"></span>`);
+      }
+    }
     for (const c of m.controls) {
       const d = describe(c);
       const used = d && d !== FREE;
+      const [x, y, size, lw] = L.pos(c.id);
+      const big = c.type === "pot" && size > 2;
+      const kind = c.id.startsWith("Touch") ? "touch" : c.type;
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `ctl ${c.type}` + (used ? "" : " off");
+      b.className = `ctl ${kind}` + (big ? " big" : "") + (used ? "" : " off");
       b.dataset.id = c.id;
+      b.style.cssText = `left:calc(var(--hp)*${x});top:calc(var(--hp)*${y});--s:${size};--lw:${lw}`;
       b.style.setProperty("--cat", used ? catColor(d[0]) : "var(--c-off)");
       if (filter && used && d[0] === filter) b.classList.add("match");
       if (c.id === current) b.setAttribute("aria-current", "true");
       const label = d ? d[1] : "—";
+      const short = c.id.replace("Fader ", "").replace("Touch ", "");
       b.setAttribute("aria-label", `${c.id}: ${d ? d[1] : "not used on this page"}`);
-      b.innerHTML = `<span class="shape"></span><span class="id">${c.id}</span><span class="label">${label}</span>`;
+      b.innerHTML = `<span class="shape">${c.type === "fader" ? "" : short}</span>` +
+        (c.type === "fader" ? `<span class="cap"></span>` : "") +
+        `<span class="label">${label}</span>`;
       b.addEventListener("click", () => select(c.id));
       b.addEventListener("mouseenter", () => show(c.id));
       b.addEventListener("focus", () => show(c.id));
-      grid.appendChild(b);
+      panel.appendChild(b);
     }
-    el.appendChild(grid);
-    RACKS[m.group || "controls"].appendChild(el);
+    fig.appendChild(panel);
+    fig.insertAdjacentHTML("beforeend", `<figcaption><b>${m.title}</b>${m.sub}</figcaption>`);
+    RACKS[m.group || "controls"].appendChild(fig);
   }
   racks.classList.toggle("filtering", !!filter);
 }

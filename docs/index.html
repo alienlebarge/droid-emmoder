@@ -33,6 +33,7 @@
     --c-cv: #2ec8c8;
     --c-lfo: #d8e04a;
     --c-io: #8fb4ff;
+    --c-display: #ff8a5c;
     --c-off: #55565c;
   }
   @media (prefers-color-scheme: dark) {
@@ -184,6 +185,7 @@
   .ctl.jack .shape { border-radius: 50%; background: #0d0d0f; border-width: 2px; box-shadow: inset 0 0 0 3px #6f7077; color: #c9c9cf; font-size: 0.55rem; }
   .ctl.jack:hover .shape { box-shadow: inset 0 0 0 3px #6f7077, 0 0 0 3px rgba(255, 255, 255, 0.18); }
   .ctl.jack[aria-current="true"] .shape { box-shadow: inset 0 0 0 3px #6f7077, 0 0 0 3px var(--panel-text); }
+  .ctl.led .shape { border-radius: 3px; border-width: 2px; background: color-mix(in srgb, var(--cat) 35%, #17181b); font-size: 0; }
   .ctl.touch .shape { border-radius: 6px; background: color-mix(in srgb, var(--cat) 22%, #2c2d31); color: var(--panel-text); }
 
   /* Motor fader: long slot with a cap */
@@ -298,7 +300,7 @@
       <h3>Build up / break down</h3>
       <ul>
         <li>Mute buttons (<kbd>B4.2/4/6/8</kbd>) cut immediately.</li>
-        <li>Press again: the track returns on the next bar.</li>
+        <li>Press again: the track returns at the next phrase (<kbd>P4.2</kbd>).</li>
         <li>LED lit = track is silent.</li>
       </ul>
     </div>
@@ -307,7 +309,7 @@
       <ol>
         <li>Press <kbd>B5.3</kbd>: all drums stop.</li>
         <li>Press it again any time during the break.</li>
-        <li>Drums return on the next bar, with their own mutes kept.</li>
+        <li>Drums return at the next phrase, with their own mutes kept.</li>
       </ol>
     </div>
     <div class="flow">
@@ -316,6 +318,14 @@
         <li>Turn the variation pots up and <kbd>P1.2</kbd> left: patterns evolve.</li>
         <li>Turn <kbd>P1.2</kbd> right to freeze a good moment.</li>
         <li>Lost? Short press <kbd>B5.8</kbd> recalls the saved groove.</li>
+      </ul>
+    </div>
+    <div class="flow">
+      <h3>Read the stage display</h3>
+      <ul>
+        <li>Master LED row 1: beat, row 2: phrase progress.</li>
+        <li>Row 3: Kick, Snare, HiHat, Clap. Row 4: Bass, Drop, Run, Clock.</li>
+        <li>Green = playing, red = muted, blinking orange = comes back at the next phrase.</li>
       </ul>
     </div>
   </div>
@@ -352,6 +362,7 @@ const CATEGORIES = {
   cv:        ["CV sequencer", "--c-cv"],
   lfo:       ["LFOs", "--c-lfo"],
   io:        ["Inputs / outputs", "--c-io"],
+  display:   ["Display", "--c-display"],
 };
 
 const FREE = ["io", "Free", "", "Not used by this configuration."];
@@ -372,11 +383,12 @@ function step(id) {
 
 function track(name, n) {
   return {
-    select: { p1: ["select", name, "Press",
-                  "Selects the " + name + " track for editing. The step buttons and LEDs then show this track."],
+    select: { p1: ["select", name, "Press / long press",
+                  "Press: selects the " + name + " track for editing. The step buttons and LEDs then show this track. Long press (1 s): gives " + name + " a new random pattern.",
+                  "Save the groove first (B5.8 long press) so you can go back."],
               p2: INACTIVE },
     mute: { all: ["mute", name + " mute", "Press (toggle)",
-                  "First press mutes " + name + " immediately. Second press brings it back on the next bar.",
+                  "First press mutes " + name + " immediately. Second press brings it back at the start of the next phrase (length on P4.2).",
                   "LED lit = " + name + " is silent. Works on both pages."] },
     activity: { all: ["sound", name + " activity", "Turn",
                   "Density of the " + name + " pattern: left = fewer beats, right = more beats."] },
@@ -391,11 +403,29 @@ const MODULES = [
   {
     title: "Master", sub: "Inputs / outputs", kind: "master", group: "jacks",
     controls: [
+      { id: "R1", type: "led", all: ["display", "Beat 1", "Watch", "Lit in yellow on beat 1 of each bar.", "Row 1 = beat in the bar."] },
+      { id: "R2", type: "led", all: ["display", "Beat 2", "Watch", "Lit in cyan on beat 2.", "Row 1 = beat in the bar."] },
+      { id: "R3", type: "led", all: ["display", "Beat 3", "Watch", "Lit in cyan on beat 3.", "Row 1 = beat in the bar."] },
+      { id: "R4", type: "led", all: ["display", "Beat 4", "Watch", "Lit in cyan on beat 4.", "Row 1 = beat in the bar."] },
+      { id: "R5", type: "led", all: ["display", "1/4", "Watch", "Green: the phrase has started.", "Row 2 = progress in the phrase (P4.2)."] },
+      { id: "R6", type: "led", all: ["display", "2/4", "Watch", "Green from the second quarter of the phrase.", "Row 2 = progress in the phrase (P4.2)."] },
+      { id: "R7", type: "led", all: ["display", "3/4", "Watch", "Green from the third quarter of the phrase.", "Row 2 = progress in the phrase (P4.2)."] },
+      { id: "R8", type: "led", all: ["display", "4/4", "Watch", "Orange in the last quarter of the phrase: the next quantized change is coming.", "Row 2 = progress in the phrase (P4.2)."] },
+      { id: "R9", type: "led", all: ["display", "Kick", "Watch", "Kick state.", "Green = playing, red = muted, blinking orange = comes back at the next phrase."] },
+      { id: "R10", type: "led", all: ["display", "Snare", "Watch", "Snare state.", "Green = playing, red = muted, blinking orange = comes back at the next phrase."] },
+      { id: "R11", type: "led", all: ["display", "HiHat", "Watch", "HiHat state.", "Green = playing, red = muted, blinking orange = comes back at the next phrase."] },
+      { id: "R12", type: "led", all: ["display", "Clap", "Watch", "Clap state.", "Green = playing, red = muted, blinking orange = comes back at the next phrase."] },
+      { id: "R13", type: "led", all: ["display", "Bass", "Watch", "Bass (CV sequencer gate) state.", "Green = playing, red = muted, blinking orange = comes back at the next phrase."] },
+      { id: "R14", type: "led", all: ["display", "Drop", "Watch", "Global drum mute state.", "Green = playing, red = muted, blinking orange = comes back at the next phrase."] },
+      { id: "R15", type: "led", all: ["display", "Run", "Watch", "Green while running, red when stopped."] },
+      { id: "R16", type: "led", all: ["display", "Clock", "Watch", "Cyan: I1 or internal clock. Blue: 24 PPQN clock on I2."] },
       { id: "I1", type: "jack", all: ["clock", "Clock in", "Patch",
           "External 16th-note clock (4 pulses per quarter note). When nothing is patched, the internal clock (P1.1) is used.",
           "Run/Stop (B5.4) still works with an external clock."] },
       { id: "O1", type: "jack", all: ["clock", "Clock out", "Output", "Master 16th-note clock, with swing."] },
-      { id: "I2", type: "jack", all: FREE },
+      { id: "I2", type: "jack", all: ["clock", "DAW clock", "Patch",
+          "24 PPQN clock, e.g. from a DAW through a MIDI-to-CV interface. When patched, it has priority over I1. The Droid divides it by 6 to get 16th notes.",
+          "Also patch the interface's start/reset output into I5, so the division starts on the right pulse."] },
       { id: "O2", type: "jack", all: ["cv", "CV out", "Output", "Pitch CV of the CV sequencer (2V range, quantized to a scale)."] },
       { id: "I3", type: "jack", all: FREE },
       { id: "O3", type: "jack", all: ["clock", "Quarter", "Output", "Quarter-note clock, without swing. Good for delays and other sequencers."] },
@@ -456,7 +486,9 @@ const MODULES = [
           "Turns the gates of half of the steps on or off at random. P5.2 sets how many are on."] },
       { id: "B2.3", type: "btn", p1: step("B2.3"), p2: ["cv", "Lucky ratchets", "Press",
           "Gives random ratchets (repeated notes) to half of the steps. P5.2 sets the maximum."] },
-      { id: "B2.4", type: "btn", p1: step("B2.4"), p2: INACTIVE },
+      { id: "B2.4", type: "btn", p1: step("B2.4"), p2: ["mute", "Bass mute", "Press (toggle)",
+          "Mutes the gate of the CV sequencer (the bass) immediately. Press again: the bass comes back at the start of the next phrase.",
+          "The LED shows the requested state; the Master display (row 4) shows the real state."] },
       { id: "B2.5", type: "btn", p1: step("B2.5"), p2: INACTIVE },
       { id: "B2.6", type: "btn", p1: step("B2.6"), p2: INACTIVE },
       { id: "B2.7", type: "btn", p1: step("B2.7"), p2: INACTIVE },
@@ -468,8 +500,11 @@ const MODULES = [
     controls: [
       { id: "P3.1", type: "pot", all: ["lfo", "LFO 1 depth", "Turn", "Output level of LFO 1 (O7), from 0 to 10V."] },
       { id: "P3.2", type: "pot", all: ["lfo", "LFO 2 depth", "Turn", "Output level of LFO 2 (O8), from 0 to 10V."] },
-      ...["B3.1", "B3.2", "B3.3", "B3.4", "B3.5", "B3.6", "B3.7", "B3.8"].map(
-        (id) => ({ id, type: "btn", p1: step(id), p2: INACTIVE })),
+      ...[["B3.1", "-12"], ["B3.2", "-5"], ["B3.3", "-2"], ["B3.4", "0"],
+          ["B3.5", "+3"], ["B3.6", "+5"], ["B3.7", "+7"], ["B3.8", "+12"]].map(
+        ([id, st]) => ({ id, type: "btn", p1: step(id), p2: ["cv", "Transp. " + st, "Press",
+          "Transposes the bass by " + st + " semitones. The change is applied at the start of the next phrase.",
+          "The LED shows the requested transposition. B3.4 (0) is the starting position."] })),
     ],
   },
   {
@@ -478,7 +513,9 @@ const MODULES = [
       { id: "P4.1", type: "pot", all: ["clock", "Swing", "Turn",
           "Delays every second 16th note. Fully left = straight.",
           "If the external clock already swings, keep this fully left."] },
-      { id: "P4.2", type: "pot", all: FREE },
+      { id: "P4.2", type: "pot", all: ["clock", "Phrase", "Turn",
+          "Phrase length: 1, 2, 4, 8 or 16 bars. Unmutes, drop returns and bass transposition wait for the start of the next phrase.",
+          "Row 2 of the Master LED display shows where you are in the phrase."] },
       { id: "B4.1", type: "btn", ...KICK.select },
       { id: "B4.2", type: "btn", ...KICK.mute },
       { id: "B4.3", type: "btn", ...SNARE.select },
@@ -497,7 +534,7 @@ const MODULES = [
       { id: "B5.1", type: "btn", all: ["page", "Page Drums", "Press", "Shows Page 1: drum sequencer."] },
       { id: "B5.2", type: "btn", all: ["page", "Page CV", "Press", "Shows Page 2: CV sequencer."] },
       { id: "B5.3", type: "btn", all: ["mute", "Drop", "Press (toggle)",
-          "Mutes all drums immediately. Press again: drums return on the next bar.",
+          "Mutes all drums immediately. Press again: drums return at the start of the next phrase.",
           "Each track keeps its own mute state. LED lit while drums are silent."] },
       { id: "B5.4", type: "btn", all: ["transport", "Run / Stop", "Press (toggle)",
           "Starts and stops the clock. Each start sends a reset: everything restarts on beat 1.",
@@ -570,8 +607,9 @@ function catColor(cat) {
    Positions in HP (1 HP = 5.08 mm), origin top-left.
    pos(id) returns [x, y, size, label width]. */
 const LAYOUT = {
-  master: { hp: 8, leds: grid(4, 4, 1.35, 1.775, 5.88), pos(id) {
+  master: { hp: 8, name: true, pos(id) {
     const n = Number(id.slice(1)) - 1, col = n % 4, row = Math.floor(n / 4);
+    if (id[0] === "R") return [col * 1.775 + 1.35, row * 1.775 + 6.6 + (row >= 2 ? 0.37 : 0), 0.9, 1.75];
     const y = (id[0] === "I" ? 14.47 : 19.57) + row * 2.55;
     return [col * 2 + 0.98, y, 1.1, 2.0];
   } },
@@ -620,8 +658,10 @@ function renderRack() {
     panel.style.setProperty("--w", L.hp);
     panel.setAttribute("role", "group");
     panel.setAttribute("aria-label", `${m.title} ${m.sub}`);
-    if (L.leds) {
+    if (L.leds || L.name) {
       panel.insertAdjacentHTML("beforeend", `<span class="panel-name" aria-hidden="true">${m.title}</span>`);
+    }
+    if (L.leds) {
       for (const [x, y] of L.leds) {
         panel.insertAdjacentHTML("beforeend",
           `<span class="led" aria-hidden="true" style="left:calc(var(--hp)*${x});top:calc(var(--hp)*${y + 0.6})"></span>`);
@@ -642,7 +682,7 @@ function renderRack() {
       if (filter && used && d[0] === filter) b.classList.add("match");
       if (c.id === current) b.setAttribute("aria-current", "true");
       const label = d ? d[1] : "—";
-      const short = c.id.replace("Fader ", "").replace("Touch ", "");
+      const short = c.type === "led" ? "" : c.id.replace("Fader ", "").replace("Touch ", "");
       b.setAttribute("aria-label", `${c.id}: ${d ? d[1] : "not used on this page"}`);
       b.innerHTML = `<span class="shape">${c.type === "fader" ? "" : short}</span>` +
         (c.type === "fader" ? `<span class="cap"></span>` : "") +

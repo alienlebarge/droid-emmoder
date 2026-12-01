@@ -23,24 +23,25 @@ The configuration requires specific Droid hardware modules:
 - 1 M4 module
 
 ### I/O Configuration
-- **Inputs**: I1 (Clock), I5 (Reset)
-- **Outputs**: O1 (Clock), O2 (CV), O5 (Reset), O6 (Gate)
-- **Gates**: G1.1 (Kick), G1.2 (Snare), G1.3 (HiHat), G1.4 (Clap)
+- **Inputs**: I1 (16th-note clock, normalized to internal LFO via N1), I5 (Reset)
+- **Outputs**: O1 (Clock with swing), O2 (CV), O3 (Quarter clock), O4 (Bar clock), O5 (Reset), O6 (Gate), O7/O8 (Bar-synced LFOs)
+- **Gates**: G1.1-G1.4 (Kick, Snare, HiHat, Clap triggers), G1.5-G1.8 (accents, same order)
 
 ## Configuration Structure
 
 The `droid.ini` file is organized into functional sections:
 
 ### Core Components
-- **Clock Management**: LFO-based internal clock with external clock input support
-- **Reset Handling**: Global reset functionality
+- **Transport**: Run/Stop (B5.4) gates the clock; each start fires a reset
+- **Clock Management**: LFO-based internal clock with external clock input support, swing via `[timing]`, quarter/bar clocks via `[clocktool]`
+- **Reset Handling**: Global reset = I5 OR start of transport
 - **Page System**: Two-page interface system for different control modes
 
 ### Drum Sequencer (Page 1)
 - **4 Drum Tracks**: Kick, Snare, HiHat, Clap
 - **Algoquencer Circuits**: Each track uses the `algoquencer` circuit for pattern generation
 - **16-Step Sequencing**: Step buttons distributed across two P2B8 controllers
-- **Mute System**: Track selection + mute button combinations
+- **Mute System**: One mute button per track + global mute; mute immediate, unmute on next bar (`[button]` + `[flipflop]` reset by `_BAR`), applied by gating triggers with `[logic]`
 - **Activity/Variation Controls**: Per-track activity and variation potentiometers
 
 ### Motoquencer (Page 2)
@@ -49,10 +50,10 @@ The `droid.ini` file is organized into functional sections:
 - **Quantized Output**: CV output with 2V range (`cvrange = 0.2`), quantized to a scale (`quantize = 2`)
 
 ### Control Mapping
-- **P1 (P10)**: Clock speed, track activity/variation controls
-- **B2/B3 (P2B8)**: 16-step sequencer buttons (odd/even distribution)
-- **B4 (P2B8)**: Track selection and mute functionality
-- **B5 (P2B8)**: Page switching and motoquencer controls
+- **P1 (P10)**: Clock speed, freeze/chaos (P1.2 = dejavu), track activity/variation
+- **B2/B3 (P2B8)**: 16-step sequencer buttons (odd/even distribution); Page 2: B2.1-B2.3 motoquencer lucky triggers. P2.x = LFO length, P3.x = LFO depth
+- **B4 (P2B8)**: Left column track select (Page 1), right column track mutes (all pages). P4.1 = swing
+- **B5 (P2B8)**: B5.1/B5.2 pages, B5.3 global mute, B5.4 Run/Stop; B5.5-B5.8 = fill/accent edit/length edit/groove backup (Page 1) or motoquencer controls (Page 2)
 - **P5.1 (P2B8)**: Motoquencer step count control (M4 faders are addressed by `motoquencer` via `firstfader`, not `P` registers)
 - **Page buttons**: `B5.1` = Page 1 (drums), `B5.2` = Page 2 (CV). `B5.7`/`B5.8` = motoquencer fader pages (steps 1-4 / 5-8).
 
@@ -78,9 +79,10 @@ The `droid.ini` file is organized into functional sections:
 
 ### Common Patterns
 - **Signal Routing**: Use `[copy]` circuits for signal distribution
-- **Logic Operations**: Use `[logic]` circuits for AND/OR operations
+- **Logic Operations**: Use `[logic]` circuits for AND/OR operations; negate an input with `_X * -1 + 1`
+- **Page gating**: Use `B5.5 * _PAGE_1` (A * B + C form, cables allowed) instead of a `[logic]` AND; algoquencers use `select = _PAGE_2 * 10 + _ALGO_SELECT` so step buttons are inactive on Page 2
 - **Button Groups**: Use `[buttongroup]` for exclusive button selection
-- **Algoquencer mute**: `mutebutton` is a toggle and is always active, even with `select`. Feed it a per-track `[logic]` AND; apply a global mute by gating the `trigger` output, not via `mutebutton`
+- **Algoquencer mute**: `mutebutton` is a toggle and is always active, even with `select`. This patch does not use it: mutes gate the `trigger` output instead, so mute state stays outside the algoquencer
 - **Input Normalization**: An unpatched input `I1` reads `N1`. Write the internal clock to `N1` and read `I1`; never detect cable presence with `[compare]` on a pulse signal
 
 ## Development Workflow
@@ -124,15 +126,20 @@ This ensures users always have accurate documentation that matches the actual ha
 ## Key Variables and Signals
 
 ### Global Signals
-- `_CLOCK`: Main clock signal (internal or external)
+- `_RUN`, `_START`: Transport state and start trigger
+- `_STRAIGHT_CLOCK`: Clock gated by Run (no swing)
+- `_CLOCK`: Main clock signal with swing
+- `_QUARTER`, `_BAR`: Quarter-note and bar clocks
 - `_RESET`: Global reset signal
 - `_CLOCK_SPEED`: Internal clock rate control
 - `_PAGE_1`, `_PAGE_2`: Page selection system
 
 ### Drum Sequencer
 - `_ALGO_SELECT`: Current drum track selection (0-3)
-- `_KICK_MUTE_TOGGLE`, `_SNARE_MUTE_TOGGLE`, etc.: Per-track mute toggle (track button AND B4.2)
-- `_GLOBAL_MUTE`, `_GLOBAL_UNMUTED`: Global mute toggle (B4.4)
+- `_KICK_WANT_MUTE`, `_KICK_MUTED`, etc.: Requested and effective mute state per track
+- `_GLOBAL_WANT_MUTE`, `_GLOBAL_MUTE`: Requested and effective global mute (B5.3)
+- `_DEJAVU`, `_FILL`: Freeze/chaos macro and fill button
+- `_GROOVE_LOAD`, `_GROOVE_SAVE`: Groove backup triggers (preset 0)
 
 ### Motoquencer
 - `_MOTO1_PAGE`: Motoquencer page selection
